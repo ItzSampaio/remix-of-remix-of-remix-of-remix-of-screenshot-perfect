@@ -1361,25 +1361,33 @@ main > .page-shell {
   }
 }
 
-/* 3D background + dark glass theme */
+/* 3D background + light studio glass theme */
 :root {
-  --background: oklch(0.14 0.01 240 / 0.62);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.2 0.01 240 / 0.6);
-  --secondary: oklch(0.25 0.01 240 / 0.6);
-  --muted-foreground: oklch(0.75 0.01 240);
-  --border: oklch(1 0 0 / 0.14);
-  --carbon: oklch(0.12 0.01 240 / 0.55);
+  --background: oklch(0.97 0.004 250 / 0.72);
+  --foreground: oklch(0.2 0.01 260);
+  --card: oklch(1 0 0 / 0.7);
+  --secondary: oklch(0.93 0.006 250 / 0.7);
+  --muted-foreground: oklch(0.45 0.012 260);
+  --border: oklch(0.2 0.01 260 / 0.14);
+  --carbon: oklch(0.2 0.015 260 / 0.82);
   --primary-foreground: oklch(0.15 0 0);
+  --studio-top: oklch(0.96 0.006 250);
+  --studio-bottom: oklch(0.86 0.012 250);
+}
+html {
+  background: var(--studio-bottom);
 }
 html,
 body {
-  background: #05070b;
   overflow-x: clip;
+}
+body {
+  background: transparent;
 }
 .scene-bg {
   width: 100vw;
   height: 100dvh;
+  background: radial-gradient(ellipse at 50% 35%, oklch(1 0 0), var(--studio-top) 45%, var(--studio-bottom));
 }
 .scene-bg canvas {
   display: block;
@@ -1391,6 +1399,68 @@ main > section:not(.carbon-section),
   backdrop-filter: blur(14px);
 }
 main > section:not(.carbon-section) {
-  background: oklch(0.12 0.01 240 / 0.5);
+  background: oklch(1 0 0 / 0.62);
   border-radius: var(--radius);
+}
+.hero {
+  background: transparent !important;
+  backdrop-filter: none !important;
+}
+.analysis-table {
+  display: grid;
+  gap: 1px;
+  margin-top: 2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--border);
+}
+.analysis-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--card);
+}
+.analysis-row p {
+  margin: 0;
+  line-height: 1.55;
+}
+.analysis-head {
+  background: var(--carbon);
+  color: var(--carbon-foreground);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.analysis-pro {
+  border-left: 3px solid var(--primary);
+  padding-left: 0.9rem;
+}
+.analysis-con {
+  border-left: 3px solid var(--destructive);
+  padding-left: 0.9rem;
+}
+.conclusion {
+  margin-top: 3rem;
+  padding: 2rem;
+  border-radius: var(--radius);
+  background: var(--carbon);
+  color: var(--carbon-foreground);
+}
+.conclusion p {
+  font-size: 1.15rem;
+  line-height: 1.65;
+  max-width: 70ch;
+}
+@media (max-width: 760px) {
+  .analysis-row {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  .analysis-head {
+    display: none;
+  }
+}
+.hero-visual-wrap {
+  visibility: hidden;
 }

@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { ContactShadows, Environment, Lightformer, useGLTF } from "@react-three/drei";
+import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
+import formulaCar from "@/assets/models/formula-car.glb.asset.json";
 
-const CYAN = "#00f0ff";
-const RED = "#ff1e00";
+const CYAN = "#1e6bff";
+const RED = "#e10600";
 
 /** Camera keyframes along scroll progress (0..1). Car points along +X. */
 const KEYS: { at: number; pos: [number, number, number]; look: [number, number, number] }[] = [
   { at: 0.0, pos: [7, 3.2, 9], look: [0, 0.6, 0] }, // wide establishing shot
   { at: 0.2, pos: [6, 2.6, 7.5], look: [0, 0.6, 0] },
-  { at: 0.4, pos: [-0.9, 1.35, 0.01], look: [3, 0.9, 0] }, // cockpit / visor POV
+  { at: 0.4, pos: [-4.2, 1.9, 0.6], look: [2.5, 0.5, 0] }, // chase cam over the halo
   { at: 0.6, pos: [0.4, 1.1, 7], look: [0, 0.5, 0] }, // side view, airflow
   { at: 0.8, pos: [0.2, 13, 0.6], look: [0, 0, 0] }, // top-down tactical
   { at: 1.0, pos: [4.6, 0.55, -2.4], look: [1.4, 0.35, 0] }, // low front-wing sweep
@@ -27,99 +30,43 @@ function sample(p: number, pos: THREE.Vector3, look: THREE.Vector3) {
   look.set(...a.look).lerp(new THREE.Vector3(...b.look), t);
 }
 
-function wire(color: string, opacity = 0.9) {
-  return <meshBasicMaterial color={color} wireframe transparent opacity={opacity} />;
-}
-
-/**
- * Procedural low-poly F1 silhouette.
- * GLB SWAP: replace this component's contents with
- *   const { scene } = useGLTF("/models/f1-car.glb");  // from @react-three/drei
- *   return <primitive object={scene} scale={...} />;
- * and wrap <Car /> in <Suspense> inside the Canvas.
- */
-function Car() {
-  return (
-    <group>
-      {/* body / monocoque */}
-      <mesh position={[0, 0.45, 0]} scale={[4.2, 0.35, 0.7]}>
-        <boxGeometry args={[1, 1, 1, 6, 2, 2]} />
-        {wire(CYAN)}
-      </mesh>
-      {/* nose cone */}
-      <mesh position={[2.7, 0.38, 0]} rotation={[0, 0, -Math.PI / 2]}>
-        <coneGeometry args={[0.28, 1.4, 6]} />
-        {wire(CYAN)}
-      </mesh>
-      {/* sidepods */}
-      {[-0.65, 0.65].map((z) => (
-        <mesh key={z} position={[-0.3, 0.45, z]} scale={[2, 0.4, 0.45]}>
-          <boxGeometry args={[1, 1, 1, 4, 1, 1]} />
-          {wire(CYAN, 0.6)}
-        </mesh>
-      ))}
-      {/* halo */}
-      <mesh position={[-0.6, 0.95, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[0.35, 0.03, 6, 16, Math.PI]} />
-        {wire(RED)}
-      </mesh>
-      {/* front wing */}
-      <mesh position={[3.3, 0.12, 0]} scale={[0.5, 0.05, 2.2]}>
-        <boxGeometry args={[1, 1, 1, 2, 1, 6]} />
-        {wire(RED)}
-      </mesh>
-      {/* rear wing */}
-      <mesh position={[-2.2, 1.1, 0]} scale={[0.4, 0.06, 1.8]}>
-        <boxGeometry args={[1, 1, 1, 2, 1, 6]} />
-        {wire(RED)}
-      </mesh>
-      {[-0.85, 0.85].map((z) => (
-        <mesh key={z} position={[-2.2, 0.75, z]} scale={[0.4, 0.7, 0.04]}>
-          <boxGeometry />
-          {wire(RED, 0.7)}
-        </mesh>
-      ))}
-      {/* wheels */}
-      {[
-        [1.9, 1],
-        [1.9, -1],
-        [-1.6, 1.05],
-        [-1.6, -1.05],
-      ].map(([x, z]) => (
-        <mesh key={`${x}${z}`} position={[x!, 0.36, z!]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.36, 0.36, 0.38, 12, 1]} />
-          {wire("#d8f6ff", 0.55)}
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-/** Floating VR visor frame. GLB SWAP: replace with useGLTF("/models/vr-headset.glb"). */
-function Visor() {
-  const ref = useRef<THREE.Group>(null);
-  useFrame((s) => {
-    if (ref.current) ref.current.position.y = 2.6 + Math.sin(s.clock.elapsedTime) * 0.12;
+/** Real CC0 formula car (tevy.dev, LOD1), normalised to 5.5 m pointing along +X. */
+function Car({ progress }: { progress: React.MutableRefObject<number> }) {
+  const gl = useThree((st) => st.gl);
+  const { scene } = useGLTF(formulaCar.url, false, true, (loader) => {
+    ktx2 ??= new KTX2Loader().setTranscoderPath("/basis/").detectSupport(gl);
+    loader.setKTX2Loader(ktx2 as never);
+  });
+  const wheels = useMemo(() => {
+    const list: THREE.Object3D[] = [];
+    scene.traverse((o) => {
+      if (/^wheel_/i.test(o.name)) list.push(o);
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
+    });
+    return list;
+  }, [scene]);
+  const fit = useMemo(() => {
+    const box = new THREE.Box3().setFromObject(scene);
+    const size = box.getSize(new THREE.Vector3());
+    const s = 5.5 / Math.max(size.x, size.z);
+    const c = box.getCenter(new THREE.Vector3());
+    return { s, x: -c.x * s, y: -box.min.y * s, z: -c.z * s, alongX: size.x > size.z };
+  }, [scene]);
+  useFrame((_, delta) => {
+    const spin = Math.min(delta, 0.05) * (4 + progress.current * 30);
+    wheels.forEach((w) => (w.rotation.x += spin));
   });
   return (
-    <group ref={ref} position={[-0.2, 2.6, 0]} rotation={[0, Math.PI / 2, 0]}>
-      <mesh scale={[1.6, 0.6, 0.4]}>
-        <boxGeometry args={[1, 1, 1, 4, 2, 1]} />
-        {wire(CYAN)}
-      </mesh>
-      {[-0.4, 0.4].map((x) => (
-        <mesh key={x} position={[x, 0, 0.21]}>
-          <ringGeometry args={[0.16, 0.24, 20]} />
-          <meshBasicMaterial color={RED} side={THREE.DoubleSide} />
-        </mesh>
-      ))}
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, -0.4]}>
-        <torusGeometry args={[0.85, 0.02, 6, 32, Math.PI]} />
-        {wire(CYAN, 0.6)}
-      </mesh>
+    <group rotation={[0, fit.alongX ? 0 : Math.PI / 2, 0]}>
+      <primitive object={scene} scale={fit.s} position={[fit.x, fit.y, fit.z]} />
     </group>
   );
 }
+let ktx2: KTX2Loader | undefined;
 
 /** Wind-tunnel streamlines flowing over the car along -X. */
 function Airflow({ progress }: { progress: React.MutableRefObject<number> }) {
@@ -165,7 +112,7 @@ function Airflow({ progress }: { progress: React.MutableRefObject<number> }) {
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         <bufferAttribute attach="attributes-color" args={[colors, 3]} />
       </bufferGeometry>
-      <pointsMaterial size={0.05} vertexColors transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+      <pointsMaterial size={0.05} vertexColors transparent depthWrite={false} />
     </points>
   );
 }
@@ -181,12 +128,13 @@ function Rig({ progress }: { progress: React.MutableRefObject<number> }) {
     camera.position.lerp(target.pos, 1 - Math.exp(-5 * dt));
     target.cur.lerp(target.look, 1 - Math.exp(-5 * dt));
     camera.lookAt(target.cur);
-    if (car.current) car.current.rotation.y = Math.sin(target.p * Math.PI) * 0.15;
+    if (car.current) car.current.rotation.y = Math.sin(target.p * Math.PI * 2) * 0.35;
   });
   return (
     <group ref={car}>
-      <Car />
-      <Visor />
+      <Suspense fallback={null}>
+        <Car progress={progress} />
+      </Suspense>
     </group>
   );
 }
@@ -208,10 +156,30 @@ export function Scene3D() {
   }, []);
   return (
     <div className="scene-bg fixed inset-0 -z-10 pointer-events-none" aria-hidden="true">
-      <Canvas dpr={[1, 1.75]} camera={{ fov: 50, position: [7, 3.2, 9] }} gl={{ antialias: true }}>
-        <color attach="background" args={["#05070b"]} />
-        <fog attach="fog" args={["#05070b", 8, 28]} />
-        <gridHelper args={[60, 60, "#123040", "#0b1a24"]} />
+      <Canvas
+        dpr={[1, 1.75]}
+        shadows
+        camera={{ fov: 42, position: [7, 3.2, 9] }}
+        gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
+        onCreated={({ gl }) =>
+          gl.domElement.closest(".scene-bg")?.setAttribute("data-scene-ready", "")
+        }
+      >
+        <fog attach="fog" args={["#dfe3ea", 14, 40]} />
+        <hemisphereLight args={["#ffffff", "#b8c0cc", 0.9]} />
+        <directionalLight position={[6, 10, 4]} intensity={2.2} castShadow shadow-mapSize={[1024, 1024]} />
+        <Environment resolution={256}>
+          <Lightformer intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 4, 1]} />
+          <Lightformer intensity={1.5} position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[14, 2, 1]} />
+          <Lightformer intensity={1.5} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[14, 2, 1]} />
+          <Lightformer intensity={1} color="#ffd9c7" position={[0, 1, 8]} scale={[10, 2, 1]} />
+        </Environment>
+        <mesh rotation-x={-Math.PI / 2} receiveShadow>
+          <circleGeometry args={[40, 64]} />
+          <meshStandardMaterial color="#e6e9ee" roughness={0.85} />
+        </mesh>
+        <gridHelper args={[60, 60, "#c3cad4", "#d5dae1"]} position-y={0.002} />
+        <ContactShadows position={[0, 0.005, 0]} opacity={0.55} scale={14} blur={2.4} far={3} />
         <Rig progress={progress} />
         <Airflow progress={progress} />
       </Canvas>

@@ -5,10 +5,7 @@ import {
   ArrowUp,
   ArrowUpRight,
   Plus,
-  Activity,
   Box,
-  Eye,
-  Flag,
   Gauge,
   Layers3,
   Maximize,
@@ -26,7 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { adjacentSection, briefing, pillars, sections } from "@/components/presentation/content";
+import { adjacentSection, analysis, briefing, conclusion, pillars, sections } from "@/components/presentation/content";
 import {
   SimulatorVisual,
   StartLights,
@@ -389,12 +386,12 @@ function Index() {
             </div>
             <div className="section-heading reveal">
               <h2>
-                BEYOND THE
+                A RV NA
                 <br />
-                <em>COCKPIT.</em>
+                <em>FÓRMULA 1.</em>
               </h2>
               <p>
-                The full story, from what VR is to where it is heading. Open any topic to read more.
+                Do contexto às aplicações. Abra cada tópico para ler mais.
               </p>
             </div>
             <div className="briefing-list reveal">
@@ -430,54 +427,33 @@ function Index() {
             </span>
             <span className="kicker-end">THE LIMITS. THE POSSIBILITIES.</span>
           </div>
-          <div className="future-layout reveal">
-            <div className="future-heading">
-              <h2>
-                VIRTUAL IS POWERFUL.
-                <br />
-                REAL IS IRREPLACEABLE.
-              </h2>
-              <p>
-                The most advanced simulator still has a finish line. The future is about closing the
-                gap—not pretending it doesn’t exist.
-              </p>
+          <div className="section-heading reveal">
+            <h2>
+              ANÁLISE CRÍTICA.
+              <br />
+              <em>VANTAGENS VS. LIMITAÇÕES.</em>
+            </h2>
+            <p>O virtual é poderoso. O real continua insubstituível.</p>
+          </div>
+          <div className="analysis-table reveal" role="table" aria-label="Vantagens e limitações da RV na F1">
+            <div className="analysis-row analysis-head mono" role="row">
+              <span role="columnheader">Dimensão</span>
+              <span role="columnheader">Vantagens da RV na F1</span>
+              <span role="columnheader">Limitações e Desafios Técnicos</span>
             </div>
-            <div>
-              <article className="future-item">
-                <Activity />
-                <div>
-                  <span className="mono">THE PHYSICAL GAP</span>
-                  <h3>You can’t simulate the full force.</h3>
-                  <p>
-                    Motion platforms deliver cues, not sustained 5G loads. Heat, vibration and
-                    physical fatigue remain real-world challenges. Simulation is preparation—not
-                    substitution.
-                  </p>
-                </div>
-              </article>
-              <article className="future-item">
-                <Eye />
-                <div>
-                  <span className="mono">THE NEXT INPUT</span>
-                  <h3>Eye-tracking. A deeper feedback loop.</h3>
-                  <p>
-                    Gaze and attention data can reveal how a circuit is read, helping engineers
-                    refine visual cues and understand cognitive load.
-                  </p>
-                </div>
-              </article>
-              <article className="future-item">
-                <Flag />
-                <div>
-                  <span className="mono">THE NEXT INTELLIGENCE</span>
-                  <h3>AI meets the digital twin.</h3>
-                  <p>
-                    Adaptive scenarios and AI-assisted analysis could accelerate setup exploration,
-                    while engineers retain the judgment—and the final call.
-                  </p>
-                </div>
-              </article>
-            </div>
+            {analysis.map((row) => (
+              <div className="analysis-row" role="row" key={row.dimension}>
+                <strong role="cell">{row.dimension}</strong>
+                <p role="cell" className="analysis-pro">{row.pro}</p>
+                <p role="cell" className="analysis-con">{row.con}</p>
+              </div>
+            ))}
+          </div>
+          <div className="conclusion reveal">
+            <span className="mono">05 / VISÃO PESSOAL E CONCLUSÃO</span>
+            {conclusion.map((paragraph) => (
+              <p key={paragraph.slice(0, 24)}>{paragraph}</p>
+            ))}
           </div>
         </section>
       </main>
