@@ -31,7 +31,6 @@ import {
   TrackComparison,
 } from "@/components/presentation/visuals";
 import { Scene3D } from "@/components/presentation/scene3d";
-import { ScrollExperience } from "@/components/presentation/scroll-experience";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -163,7 +162,7 @@ function Index() {
 
   return (
     <div
-      className={presenting ? "presentation-page presentation-active" : "presentation-page"}
+      className={presenting ? "presentation-active" : ""}
       onTouchStart={(event) => {
         const touch = event.touches[0];
         if (
@@ -248,8 +247,8 @@ function Index() {
                 que transforma a Fórmula 1 moderna.
               </p>
               <div className="hero-actions">
-                <Button variant="racing" onClick={() => document.getElementById("scroll-experience")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" })}>
-                  Explorar o monolugar
+                <Button variant="racing" onClick={() => jump(1)}>
+                  Iniciar apresentação
                   <ArrowUpRight />
                 </Button>
                 <span className="mono">
@@ -268,7 +267,6 @@ function Index() {
             </a>
           </div>
         </section>
-        <ScrollExperience />
         <div className="page-shell">
           <Telemetry />
         </div>
