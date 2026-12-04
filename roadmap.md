@@ -4,3 +4,5 @@
 - [x] Add telemetry, four detail dialogs, and track comparison.
 - [x] Add classroom navigation, motion, and reduced-motion support.
 - [x] Verify desktop/mobile interactions and save changes.
+- [x] Create a cinematic, section-linked 3D scroll sequence with clear text framing.
+- [x] Verify scroll chapters, mobile framing, and reduced-motion behavior.

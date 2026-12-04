@@ -1,188 +1,211 @@
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { ContactShadows, Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import formulaCar from "@/assets/models/formula-car.glb.asset.json";
+import { cameraKeys, clampProgress, easeCamera, storyProgress } from "./scroll-story";
 
-const CYAN = "#1e6bff";
-const RED = "#e10600";
+type SceneState = { progress: number; hero: number; visible: boolean; reduced: boolean; pointerX: number; pointerY: number };
+const CAMERA_DAMPING = 7;
+const FLOW_SPEED = 0.22;
+const WHEEL_SCROLL_SPEED = 18;
 
-/** Camera keyframes along scroll progress (0..1). Car points along +X. */
-const KEYS: { at: number; pos: [number, number, number]; look: [number, number, number] }[] = [
-  { at: 0.0, pos: [7, 3.2, 9], look: [0, 0.6, 0] }, // wide establishing shot
-  { at: 0.2, pos: [6, 2.6, 7.5], look: [0, 0.6, 0] },
-  { at: 0.4, pos: [-4.2, 1.9, 0.6], look: [2.5, 0.5, 0] }, // chase cam over the halo
-  { at: 0.6, pos: [0.4, 1.1, 7], look: [0, 0.5, 0] }, // side view, airflow
-  { at: 0.8, pos: [0.2, 13, 0.6], look: [0, 0, 0] }, // top-down tactical
-  { at: 1.0, pos: [4.6, 0.55, -2.4], look: [1.4, 0.35, 0] }, // low front-wing sweep
-];
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
-
-function sample(p: number, pos: THREE.Vector3, look: THREE.Vector3) {
-  let i = 0;
-  while (i < KEYS.length - 2 && p > KEYS[i + 1]!.at) i++;
-  const a = KEYS[i]!;
-  const b = KEYS[i + 1]!;
-  const t = smooth(Math.min(1, Math.max(0, (p - a.at) / (b.at - a.at))));
-  pos.set(...a.pos).lerp(new THREE.Vector3(...b.pos), t);
-  look.set(...a.look).lerp(new THREE.Vector3(...b.look), t);
+function sample(progress: number, position: THREE.Vector3, look: THREE.Vector3) {
+  let index = 0;
+  while (index < cameraKeys.length - 2) {
+    const next = cameraKeys[index + 1];
+    if (!next || progress <= next.at) break;
+    index++;
+  }
+  const from = cameraKeys[index];
+  const to = cameraKeys[index + 1];
+  if (!from || !to) return;
+  const t = easeCamera((progress - from.at) / (to.at - from.at));
+  position.set(...from.position);
+  position.x += (to.position[0] - from.position[0]) * t;
+  position.y += (to.position[1] - from.position[1]) * t;
+  position.z += (to.position[2] - from.position[2]) * t;
+  look.set(...from.look);
+  look.x += (to.look[0] - from.look[0]) * t;
+  look.y += (to.look[1] - from.look[1]) * t;
+  look.z += (to.look[2] - from.look[2]) * t;
 }
 
-/** Real CC0 formula car (tevy.dev, LOD1), normalised to 5.5 m pointing along +X. */
-function Car({ progress }: { progress: React.MutableRefObject<number> }) {
-  const gl = useThree((st) => st.gl);
-  const { scene } = useGLTF(formulaCar.url, false, true, (loader) => {
-    ktx2 ??= new KTX2Loader().setTranscoderPath("/basis/").detectSupport(gl);
-    loader.setKTX2Loader(ktx2 as never);
-  });
-  const wheels = useMemo(() => {
-    const list: THREE.Object3D[] = [];
-    scene.traverse((o) => {
-      if (/^wheel_/i.test(o.name)) list.push(o);
-      const m = o as THREE.Mesh;
-      if (m.isMesh) {
-        m.castShadow = true;
-        m.receiveShadow = true;
-      }
-    });
-    return list;
-  }, [scene]);
+function Car({ state }: { state: MutableRefObject<SceneState> }) {
+  const gl = useThree((value) => value.gl);
+  const decoder = useMemo(() => new KTX2Loader().setTranscoderPath("/basis/").detectSupport(gl), [gl]);
+  const loaded = useGLTF(formulaCar.url, false, true, (loader) => loader.setKTX2Loader(decoder as never));
+  const scene = useMemo(() => loaded.scene.clone(true), [loaded.scene]);
+  const wheels = useRef<THREE.Object3D[]>([]);
+  const previousProgress = useRef(0);
   const fit = useMemo(() => {
     const box = new THREE.Box3().setFromObject(scene);
     const size = box.getSize(new THREE.Vector3());
-    const s = 5.5 / Math.max(size.x, size.z);
-    const c = box.getCenter(new THREE.Vector3());
-    return { s, x: -c.x * s, y: -box.min.y * s, z: -c.z * s, alongX: size.x > size.z };
+    const scale = 5.5 / Math.max(size.x, size.z);
+    const center = box.getCenter(new THREE.Vector3());
+    return { scale, x: -center.x * scale, y: -box.min.y * scale, z: -center.z * scale, alongX: size.x > size.z };
   }, [scene]);
-  useFrame((_, delta) => {
-    const spin = Math.min(delta, 0.05) * (4 + progress.current * 30);
-    wheels.forEach((w) => (w.rotation.x += spin));
-  });
-  return (
-    <group rotation={[0, fit.alongX ? 0 : Math.PI / 2, 0]}>
-      <primitive object={scene} scale={fit.s} position={[fit.x, fit.y, fit.z]} />
-    </group>
-  );
-}
-let ktx2: KTX2Loader | undefined;
-
-/** Wind-tunnel streamlines flowing over the car along -X. */
-function Airflow({ progress }: { progress: React.MutableRefObject<number> }) {
-  const COUNT = 900;
-  const ref = useRef<THREE.Points>(null);
-  const { positions, colors } = useMemo(() => {
-    const positions = new Float32Array(COUNT * 3);
-    const colors = new Float32Array(COUNT * 3);
-    const c1 = new THREE.Color(CYAN);
-    const c2 = new THREE.Color(RED);
-    for (let i = 0; i < COUNT; i++) {
-      positions[i * 3] = Math.random() * 14 - 7;
-      positions[i * 3 + 1] = Math.random() * 2.2 + 0.05;
-      positions[i * 3 + 2] = Math.random() * 3.6 - 1.8;
-      const c = i % 5 === 0 ? c2 : c1;
-      colors.set([c.r, c.g, c.b], i * 3);
+  useLayoutEffect(() => {
+    const list: THREE.Object3D[] = [];
+    scene.traverse((object) => {
+      if (/^wheel_/i.test(object.name)) list.push(object);
+      if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; }
+    });
+    wheels.current = list;
+  }, [scene]);
+  const ready = useRef(false);
+  useFrame(({ gl: renderer }) => {
+    const progress = state.current.progress;
+    if (!state.current.reduced) wheels.current.forEach((wheel) => { wheel.rotation.x += (progress - previousProgress.current) * WHEEL_SCROLL_SPEED; });
+    previousProgress.current = progress;
+    if (!ready.current) {
+      // The next animation frame follows the first draw with the loaded model.
+      ready.current = true;
+      requestAnimationFrame(() => renderer.domElement.closest(".scene-bg")?.setAttribute("data-scene-ready", ""));
     }
-    return { positions, colors };
+  });
+  return <group rotation={[0, fit.alongX ? 0 : Math.PI / 2, 0]}><primitive object={scene} scale={fit.scale} position={[fit.x, fit.y, fit.z]} /></group>;
+}
+
+/** Illustrative streamlines, not a computed CFD solution. */
+function Airflow({ state, color }: { state: MutableRefObject<SceneState>; color: string }) {
+  const group = useRef<THREE.Group>(null);
+  const dots = useRef<THREE.Points>(null);
+  const phase = useRef(0);
+  const { curves, geometries, positions } = useMemo(() => {
+    const curves = Array.from({ length: 13 }, (_, index) => {
+      const z = (index - 6) * 0.32;
+      const lift = Math.abs(z) < 0.85 ? 1.25 : 0.45;
+      return new THREE.CatmullRomCurve3([
+        new THREE.Vector3(5.5, 0.35, z), new THREE.Vector3(2.7, 0.45, z),
+        new THREE.Vector3(0.9, lift, z * 1.18), new THREE.Vector3(-1.5, lift * 0.88, z * 1.25),
+        new THREE.Vector3(-3.5, 0.55, z * 1.4), new THREE.Vector3(-6, 0.4, z * 1.65),
+      ]);
+    });
+    return { curves, geometries: curves.map((curve) => new THREE.TubeGeometry(curve, 64, 0.008, 3, false)), positions: new Float32Array(curves.length * 8 * 3) };
   }, []);
+  useEffect(() => () => geometries.forEach((geometry) => geometry.dispose()), [geometries]);
+  const point = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, delta) => {
-    const pts = ref.current;
-    if (!pts) return;
-    const dt = Math.min(delta, 0.05);
-    const arr = pts.geometry.attributes["position"]!.array as Float32Array;
-    for (let i = 0; i < COUNT; i++) {
-      let x = arr[i * 3]! - dt * 6;
-      if (x < -7) x = 7;
-      arr[i * 3] = x;
-      // lift over the body silhouette
-      const base = (arr[i * 3 + 2]! ** 2 < 1.2 ? 0.95 : 0.2) * Math.exp(-((x / 2.6) ** 4));
-      const y = arr[i * 3 + 1]!;
-      if (y < base) arr[i * 3 + 1] = y + (base - y) * 0.2;
-    }
-    pts.geometry.attributes["position"]!.needsUpdate = true;
-    // brightest during the side-view act (40-60%)
-    const mat = pts.material as THREE.PointsMaterial;
-    const p = progress.current;
-    mat.opacity = 0.35 + 0.6 * Math.max(0, 1 - Math.abs(p - 0.5) / 0.2);
+    if (!group.current || !dots.current) return;
+    const p = state.current.progress;
+    const opacity = Math.min(clampProgress((p - 0.17) / 0.12), clampProgress((0.58 - p) / 0.12));
+    group.current.visible = opacity > 0 && state.current.visible;
+    if (!group.current.visible) return;
+    if (!state.current.reduced) phase.current = (phase.current + Math.min(delta, 0.05) * FLOW_SPEED) % 1;
+    curves.forEach((curve, line) => {
+      for (let index = 0; index < 8; index++) {
+        curve.getPointAt((phase.current + index / 8) % 1, point);
+        point.toArray(positions, (line * 8 + index) * 3);
+      }
+    });
+    const attribute = dots.current.geometry.getAttribute("position");
+    attribute.needsUpdate = true;
+    group.current.children.forEach((child) => {
+      if (child instanceof THREE.Mesh || child instanceof THREE.Points) {
+        const material = child.material;
+        if (!Array.isArray(material)) material.opacity = opacity * (child instanceof THREE.Points ? 0.9 : 0.28);
+      }
+    });
   });
-  return (
-    <points ref={ref}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-        <bufferAttribute attach="attributes-color" args={[colors, 3]} />
-      </bufferGeometry>
-      <pointsMaterial size={0.05} vertexColors transparent depthWrite={false} />
-    </points>
-  );
+  return <group ref={group} visible={false}>
+    {geometries.map((geometry, index) => <mesh key={index} geometry={geometry}><meshBasicMaterial color={color} transparent depthWrite={false} /></mesh>)}
+    <points ref={dots}><bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry><pointsMaterial color={color} size={0.055} transparent depthWrite={false} /></points>
+  </group>;
 }
 
-function Rig({ progress }: { progress: React.MutableRefObject<number> }) {
-  const { camera } = useThree();
-  const target = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), cur: new THREE.Vector3(0, 0.6, 0), p: 0 }), []);
-  const car = useRef<THREE.Group>(null);
+function Rig({ state }: { state: MutableRefObject<SceneState> }) {
+  const { camera, size, gl } = useThree();
+  const target = useMemo(() => ({ position: new THREE.Vector3(), look: new THREE.Vector3(), currentLook: new THREE.Vector3(0, 0.5, 0), progress: 0 }), []);
+  const first = useRef(true);
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
-    target.p += (progress.current - target.p) * (1 - Math.exp(-4 * dt));
-    sample(target.p, target.pos, target.look);
-    camera.position.lerp(target.pos, 1 - Math.exp(-5 * dt));
-    target.cur.lerp(target.look, 1 - Math.exp(-5 * dt));
-    camera.lookAt(target.cur);
-    if (car.current) car.current.rotation.y = Math.sin(target.p * Math.PI * 2) * 0.35;
+    const current = state.current;
+    const alpha = current.reduced ? 1 : 1 - Math.exp(-CAMERA_DAMPING * Math.min(delta, 0.05));
+    target.progress += ((current.reduced ? 0 : current.progress) - target.progress) * alpha;
+    sample(target.progress, target.position, target.look);
+    const mobile = size.width < 760;
+    target.position.multiplyScalar(mobile ? 1.65 : 1.5);
+    if (!current.reduced) {
+      target.position.x += current.pointerX * 0.18;
+      target.position.y += current.pointerY * 0.1;
+    }
+    if (first.current) { camera.position.copy(target.position); target.currentLook.copy(target.look); first.current = false; }
+    camera.position.lerp(target.position, alpha);
+    target.currentLook.lerp(target.look, alpha);
+    camera.lookAt(target.currentLook);
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = mobile ? 52 : 38;
+      camera.setViewOffset(size.width, size.height, mobile ? 0 : -size.width * 0.23, mobile ? -size.height * 0.24 : -size.height * 0.015, size.width, size.height);
+    }
+    if (import.meta.env.DEV) {
+      gl.domElement.dataset['cameraPosition'] = camera.position.toArray().map((value) => value.toFixed(2)).join(',');
+      gl.domElement.dataset['storyProgress'] = target.progress.toFixed(3);
+    }
   });
-  return (
-    <group ref={car}>
-      <Suspense fallback={null}>
-        <Car progress={progress} />
-      </Suspense>
-    </group>
-  );
+  return null;
+}
+
+function SceneContents({ state }: { state: MutableRefObject<SceneState> }) {
+  const palette = useMemo(() => {
+    const styles = getComputedStyle(document.documentElement);
+    return { floor: styles.getPropertyValue("--scene-floor").trim(), light: styles.getPropertyValue("--scene-light").trim(), fill: styles.getPropertyValue("--scene-fill").trim(), warm: styles.getPropertyValue("--scene-warm").trim(), flow: styles.getPropertyValue("--scene-flow").trim() };
+  }, []);
+  // Three.js doesn't resolve CSS variables; pass their resolved token values.
+  return <>
+    <hemisphereLight args={[palette.light, palette.fill, 1.4]} />
+    <directionalLight position={[6, 9, 5]} intensity={2.5} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0002} />
+    <Environment resolution={128}>
+      <Lightformer intensity={3} color={palette.light} position={[0, 7, 0]} rotation-x={Math.PI / 2} scale={[14, 5, 1]} />
+      <Lightformer intensity={2} color={palette.light} position={[-6, 3, 2]} rotation-y={Math.PI / 2} scale={[12, 3, 1]} />
+      <Lightformer intensity={1.4} color={palette.warm} position={[6, 2, -4]} rotation-y={-Math.PI / 2} scale={[10, 2, 1]} />
+    </Environment>
+    <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[100, 100]} /><meshStandardMaterial color={palette.floor} roughness={0.78} /></mesh>
+    <ContactShadows position={[0, 0.008, 0]} opacity={0.35} scale={14} blur={2.8} far={3} frames={1} resolution={256} />
+    <Suspense fallback={null}><Car state={state} /></Suspense>
+    <Airflow state={state} color={palette.flow} />
+    <Rig state={state} />
+  </>;
 }
 
 export function Scene3D() {
-  const progress = useRef(0);
+  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const state = useRef<SceneState>({ progress: 0, hero: 0, visible: true, reduced: false, pointerX: 0, pointerY: 0 });
   useEffect(() => {
-    const onScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      progress.current = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    setMounted(true);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      const story = document.getElementById("scroll-experience");
+      if (!story) return;
+      const bounds = story.getBoundingClientRect();
+      state.current.progress = storyProgress(bounds.top, bounds.height, window.innerHeight);
+      state.current.hero = clampProgress(window.scrollY / Math.max(1, story.offsetTop));
+      state.current.reduced = motion.matches;
+      const opacity = clampProgress(bounds.bottom / (window.innerHeight * 0.6));
+      state.current.visible = opacity > 0;
+      setVisible(opacity > 0);
+      if (wrapper.current) wrapper.current.style.opacity = String(opacity);
     };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    const pointer = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      state.current.pointerX = (event.clientX / window.innerWidth - 0.5) * 2;
+      state.current.pointerY = (event.clientY / window.innerHeight - 0.5) * 2;
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    window.addEventListener("pointermove", pointer, { passive: true });
+    motion.addEventListener("change", update);
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("pointermove", pointer);
+      motion.removeEventListener("change", update);
     };
   }, []);
-  return (
-    <div className="scene-bg fixed inset-0 -z-10 pointer-events-none" aria-hidden="true">
-      <Canvas
-        dpr={[1, 1.75]}
-        shadows
-        camera={{ fov: 42, position: [7, 3.2, 9] }}
-        gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
-        onCreated={({ gl }) =>
-          gl.domElement.closest(".scene-bg")?.setAttribute("data-scene-ready", "")
-        }
-      >
-        <fog attach="fog" args={["#dfe3ea", 14, 40]} />
-        <hemisphereLight args={["#ffffff", "#b8c0cc", 0.9]} />
-        <directionalLight position={[6, 10, 4]} intensity={2.2} castShadow shadow-mapSize={[1024, 1024]} />
-        <Environment resolution={256}>
-          <Lightformer intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 4, 1]} />
-          <Lightformer intensity={1.5} position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[14, 2, 1]} />
-          <Lightformer intensity={1.5} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[14, 2, 1]} />
-          <Lightformer intensity={1} color="#ffd9c7" position={[0, 1, 8]} scale={[10, 2, 1]} />
-        </Environment>
-        <mesh rotation-x={-Math.PI / 2} receiveShadow>
-          <circleGeometry args={[40, 64]} />
-          <meshStandardMaterial color="#e6e9ee" roughness={0.85} />
-        </mesh>
-        <gridHelper args={[60, 60, "#c3cad4", "#d5dae1"]} position-y={0.002} />
-        <ContactShadows position={[0, 0.005, 0]} opacity={0.55} scale={14} blur={2.4} far={3} />
-        <Rig progress={progress} />
-        <Airflow progress={progress} />
-      </Canvas>
-    </div>
-  );
+  return <div ref={wrapper} className="scene-bg fixed inset-0 -z-10 pointer-events-none" aria-hidden="true">
+    {mounted && <Canvas frameloop={visible ? "always" : "never"} dpr={[1, 1.5]} shadows camera={{ fov: 38, position: [7.4, 3.5, 9.2], near: 0.1, far: 120 }} gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}><SceneContents state={state} /></Canvas>}
+  </div>;
 }
