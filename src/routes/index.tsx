@@ -35,17 +35,17 @@ import { Scene3D } from "@/components/presentation/scene3d";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "VR in Formula 1 — Beyond the Physical" },
+      { title: "RV na Fórmula 1 — Para além do físico" },
       {
         name: "description",
         content:
-          "An interactive exploration of Formula 1 simulators, virtual aerodynamics, pit crew training, and immersive broadcast technology.",
+          "Uma exploração interativa dos simuladores de Fórmula 1, da aerodinâmica virtual, do treino nas boxes e das transmissões imersivas.",
       },
-      { property: "og:title", content: "VR in Formula 1 — Beyond the Physical" },
+      { property: "og:title", content: "RV na Fórmula 1 — Para além do físico" },
       {
         property: "og:description",
         content:
-          "Engineered in the virtual. Proven on the track. Discover the technology shaping modern Formula 1.",
+          "Desenvolvido no virtual. Comprovado na pista. Descubra a tecnologia que transforma a Fórmula 1 moderna.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,7 +54,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const navLabels = ["Overview", "Applications", "Digital twin", "In depth", "The next lap"];
+const navLabels = ["Introdução", "Aplicações", "Gémeo digital", "Em detalhe", "Próxima volta"];
 const pillarIcons = [Gauge, Wind, Users, Radio];
 
 function Index() {
@@ -189,12 +189,12 @@ function Index() {
       <StartLights />
       <header className="site-header">
         <div className="page-shell header-inner">
-          <a href="#overview" className="wordmark" aria-label="VR in Formula 1, overview">
-            VR
+          <a href="#overview" className="wordmark" aria-label="RV na Fórmula 1, introdução">
+            RV
             <span className="brand-slash" />
             <span className="brand-box">F1</span>
           </a>
-          <nav className="header-nav" aria-label="Presentation sections">
+          <nav className="header-nav" aria-label="Secções da apresentação">
             {sections.map((id, index) => (
               <a
                 key={id}
@@ -211,58 +211,58 @@ function Index() {
           </nav>
           <Button variant="telemetry" className="header-present" onClick={togglePresentation}>
             {presenting ? <Minimize /> : <Maximize />}
-            {presenting ? "Exit presentation" : "Present"}
+            {presenting ? "Sair da apresentação" : "Apresentar"}
           </Button>
         </div>
       </header>
       <main>
-        <section id="overview" className="hero page-shell" aria-label="Overview">
+        <section id="overview" className="hero page-shell" aria-label="Introdução">
           <div className="section-kicker mono">
             <span>
               <i className="kicker-dot" />
-              BEYOND THE PHYSICAL
+              PARA ALÉM DO FÍSICO
             </span>
-            <span className="kicker-end">FORMULA 1 / TECHNOLOGY SERIES</span>
+            <span className="kicker-end">FÓRMULA 1 / TECNOLOGIA</span>
           </div>
           <div className="hero-grid">
             <div className="hero-visual-wrap">
               <SimulatorVisual />
               <div className="image-caption mono">
-                <span>FIG. 01 — DRIVER-IN-THE-LOOP SIMULATION</span>
-                <span>CONCEPT VISUAL</span>
+                <span>FIG. 01 — SIMULAÇÃO COM PILOTO</span>
+                <span>VISUAL CONCEPTUAL</span>
               </div>
             </div>
             <div className="hero-copy">
               <div className="eyebrow mono">
                 <Zap />
-                THE NEXT FRONTIER OF RACING
+                A NOVA FRONTEIRA DO AUTOMOBILISMO
               </div>
               <h1>
-                <span>VIRTUAL</span>
-                <span className="outline-title">REALITY</span>
-                <span>IN FORMULA 1</span>
+                <span>REALIDADE</span>
+                <span className="outline-title">VIRTUAL</span>
+                <span>NA FÓRMULA 1</span>
               </h1>
               <p>
-                Before the lights go out, the race is already underway. Inside the virtual world
-                shaping modern Formula 1.
+                Antes de as luzes se apagarem, a corrida já começou. Descubra o mundo virtual
+                que transforma a Fórmula 1 moderna.
               </p>
               <div className="hero-actions">
                 <Button variant="racing" onClick={() => jump(1)}>
-                  Start presentation
+                  Iniciar apresentação
                   <ArrowUpRight />
                 </Button>
                 <span className="mono">
-                  ENGINEERING.
+                  ENGENHARIA.
                   <br />
-                  WITHOUT LIMITS.
+                  SEM LIMITES.
                 </span>
               </div>
             </div>
           </div>
           <div className="hero-baseline">
-            <span className="mono">ENGINEERED IN THE VIRTUAL. PROVEN ON THE TRACK.</span>
+            <span className="mono">DESENVOLVIDO NO VIRTUAL. COMPROVADO NA PISTA.</span>
             <a href="#applications" className="mono">
-              EXPLORE THE TECHNOLOGY
+              EXPLORAR A TECNOLOGIA
               <ArrowDown />
             </a>
           </div>
@@ -270,24 +270,24 @@ function Index() {
         <div className="page-shell">
           <Telemetry />
         </div>
-        <section id="applications" className="carbon-section" aria-label="Core VR applications">
+        <section id="applications" className="carbon-section" aria-label="Principais aplicações da RV">
           <div className="page-shell">
             <div className="section-kicker mono">
               <span>
                 <i className="kicker-dot" />
-                01 / THE APPLICATIONS
+                01 / AS APLICAÇÕES
               </span>
-              <span>FOUR PILLARS. ONE COMPETITIVE EDGE.</span>
+              <span>QUATRO PILARES. UMA VANTAGEM COMPETITIVA.</span>
             </div>
             <div className="section-heading reveal">
               <h2>
-                NOT A GAME.
+                NÃO É UM JOGO.
                 <br />
-                <em>A GAME CHANGER.</em>
+                <em>É UMA REVOLUÇÃO.</em>
               </h2>
               <p>
-                From the first virtual lap to the final broadcast frame, simulation changes how
-                Formula 1 prepares, builds, and connects.
+                Da primeira volta virtual à transmissão da corrida, a simulação transforma a forma
+                como a Fórmula 1 se prepara, desenvolve e comunica.
               </p>
             </div>
             <div className="pillar-grid reveal">
@@ -299,7 +299,7 @@ function Index() {
                     variant="telemetry"
                     className="pillar-card"
                     onClick={() => setSelected(index)}
-                    aria-label={`Explore ${pillar.title}`}
+                    aria-label={`Explorar ${pillar.title}`}
                   >
                     <div className="pillar-top">
                       <span className="pillar-number">{pillar.number} /</span>
@@ -311,7 +311,7 @@ function Index() {
                     <h3>{pillar.title}</h3>
                     <p>{pillar.text}</p>
                     <div className="pillar-bottom">
-                      <span className="mono">EXPLORE APPLICATION</span>
+                      <span className="mono">EXPLORAR APLICAÇÃO</span>
                       <ArrowUpRight />
                     </div>
                   </Button>
@@ -320,7 +320,7 @@ function Index() {
             </div>
             <div className="section-footnote">
               <span className="mono">
-                THE VIRTUAL WORLD DOESN’T REPLACE THE REAL ONE. IT MAKES IT BETTER.
+                O MUNDO VIRTUAL NÃO SUBSTITUI O REAL. TORNA-O MELHOR.
               </span>
               <Layers3 />
             </div>
@@ -329,24 +329,24 @@ function Index() {
         <section
           id="digital-twin"
           className="comparison-section page-shell"
-          aria-label="Track and digital twin comparison"
+          aria-label="Comparação entre a pista e o gémeo digital"
         >
           <div className="section-kicker mono">
             <span>
               <i className="kicker-dot" />
-              02 / TWO REALITIES
+              02 / DUAS REALIDADES
             </span>
-            <span className="kicker-end">PHYSICAL × DIGITAL</span>
+            <span className="kicker-end">FÍSICO × DIGITAL</span>
           </div>
           <div className="section-heading reveal">
             <h2>
-              ONE TRACK.
+              UMA PISTA.
               <br />
-              INFINITE POSSIBILITIES.
+              INFINITAS POSSIBILIDADES.
             </h2>
             <p>
-              On asphalt, every lap has a cost. In a digital twin, every variable becomes an
-              opportunity.
+              No asfalto, cada volta tem um custo. Num gémeo digital, cada variável torna-se uma
+              oportunidade.
             </p>
           </div>
           <div className="reveal">
@@ -356,33 +356,33 @@ function Index() {
             <div>
               <span className="mono">01 /</span>
               <div>
-                <h3>The physical benchmark</h3>
+                <h3>A referência física</h3>
                 <p>
-                  Real grip, real weather, real forces. Essential validation, constrained by testing
-                  rules and track availability.
+                  Aderência, clima e forças reais. Uma validação essencial, limitada pelos regulamentos
+                  de testes e pela disponibilidade dos circuitos.
                 </p>
               </div>
             </div>
             <div>
               <span className="mono">02 /</span>
               <div>
-                <h3>The virtual advantage</h3>
+                <h3>A vantagem virtual</h3>
                 <p>
-                  Repeatable scenarios, rapid setup changes, and CFD-informed inspection. Test
-                  possibilities before committing to carbon.
+                  Cenários repetíveis, afinações rápidas e análise com base em CFD. Testar
+                  possibilidades antes de fabricar em carbono.
                 </p>
               </div>
             </div>
           </div>
         </section>
-        <section id="briefing" className="carbon-section" aria-label="In-depth guide">
+        <section id="briefing" className="carbon-section" aria-label="Guia em detalhe">
           <div className="page-shell">
             <div className="section-kicker mono">
               <span>
                 <i className="kicker-dot" />
-                03 / IN DEPTH
+                03 / EM DETALHE
               </span>
-              <span>BEYOND THE COCKPIT</span>
+              <span>PARA ALÉM DO HABITÁCULO</span>
             </div>
             <div className="section-heading reveal">
               <h2>
@@ -418,14 +418,14 @@ function Index() {
         <section
           id="next-lap"
           className="future-section page-shell"
-          aria-label="Limitations and future outlook"
+          aria-label="Limitações e perspetivas futuras"
         >
           <div className="section-kicker mono">
             <span>
               <i className="kicker-dot" />
-              04 / THE NEXT LAP
+              04 / A PRÓXIMA VOLTA
             </span>
-            <span className="kicker-end">THE LIMITS. THE POSSIBILITIES.</span>
+            <span className="kicker-end">OS LIMITES. AS POSSIBILIDADES.</span>
           </div>
           <div className="section-heading reveal">
             <h2>
@@ -461,11 +461,11 @@ function Index() {
         <div className="footer-panel">
           <div className="footer-main">
             <div className="footer-title">
-              THE NEXT ADVANTAGE
+              A PRÓXIMA VANTAGEM
               <br />
-              STARTS <span>BEFORE THE GRID.</span>
+              COMEÇA <span>ANTES DA PARTIDA.</span>
             </div>
-            <nav className="footer-links" aria-label="Quick section jumps">
+            <nav className="footer-links" aria-label="Acesso rápido às secções">
               {sections.map((id, index) => (
                 <a href={`#${id}`} key={id}>
                   {navLabels[index]}
@@ -474,15 +474,15 @@ function Index() {
             </nav>
           </div>
           <div className="footer-meta">
-            <span className="mono">VR / F1 — AN EXPLORATION OF ENGINEERING & POSSIBILITY</span>
+            <span className="mono">RV / F1 — UMA EXPLORAÇÃO DA ENGENHARIA E DAS POSSIBILIDADES</span>
             <a href="#overview" className="mono">
-              BACK TO THE GRID
+              VOLTAR AO INÍCIO
               <ArrowUp />
             </a>
           </div>
         </div>
       </footer>
-      <nav className="section-progress" aria-label="Section progress">
+      <nav className="section-progress" aria-label="Progresso da apresentação">
         {sections.map((id, index) => (
           <a
             key={id}

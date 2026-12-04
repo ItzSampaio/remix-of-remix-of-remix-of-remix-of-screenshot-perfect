@@ -17,13 +17,13 @@ export function StartLights() {
     return () => window.clearTimeout(timer);
   }, []);
   return visible ? (
-    <div className="start-lights" aria-label="Formula 1 start sequence">
+    <div className="start-lights" aria-label="Sequência de partida da Fórmula 1">
       <div className="gantry">
         {[0, 1, 2, 3, 4].map((light) => (
           <span key={light} className={`start-light light-${light}`} />
         ))}
       </div>
-      <span className="mono">SYSTEM INITIALIZING</span>
+      <span className="mono">A INICIAR O SISTEMA</span>
     </div>
   ) : null;
 }
@@ -54,20 +54,20 @@ export function SimulatorVisual() {
       <img
         ref={imageRef}
         src={simulator.url}
-        alt="Carbon-fiber Formula 1 simulator cockpit with a wraparound virtual circuit display"
+        alt="Habitáculo de um simulador de Fórmula 1 em fibra de carbono, com ecrã envolvente de um circuito virtual"
       />
       <div className="visual-grid" />
       <div className="visual-top">
         <span className="live-label mono">
           <i />
-          {mode === "aero" ? "AERO INSPECTION" : "SIMULATION ACTIVE"}
+          {mode === "aero" ? "ANÁLISE AERODINÂMICA" : "SIMULAÇÃO ATIVA"}
         </span>
         <span className="mono">DiL / 01</span>
       </div>
       <div className="target-mark">
         <Crosshair />
         <span className="mono">
-          {mode === "aero" ? "CARBON / SURFACE MESH" : "HUMAN × MACHINE"}
+          {mode === "aero" ? "CARBONO / MALHA DE SUPERFÍCIE" : "HUMANO × MÁQUINA"}
         </span>
       </div>
       <div className="visual-bottom">
@@ -79,7 +79,7 @@ export function SimulatorVisual() {
             onClick={() => setMode("cockpit")}
           >
             <Crosshair />
-            Cockpit
+            Habitáculo
           </Button>
           <Button
             variant="telemetry"
@@ -88,14 +88,14 @@ export function SimulatorVisual() {
             onClick={() => setMode("aero")}
           >
             <ScanLine />
-            Aero view
+            Vista aerodinâmica
           </Button>
         </div>
         <Button
           variant="telemetry"
           size="icon"
-          aria-label="Reset simulator view"
-          title="Reset view"
+          aria-label="Repor a vista do simulador"
+          title="Repor vista"
           onClick={() => {
             setMode("cockpit");
             reset();
@@ -142,7 +142,7 @@ export function Telemetry() {
       {metrics.map((metric) => (
         <div className="metric" key={metric.label}>
           <div className="metric-value">
-            {(metric.value * progress).toFixed(metric.decimals)}
+            {(metric.value * progress).toLocaleString("pt-PT", { minimumFractionDigits: metric.decimals, maximumFractionDigits: metric.decimals })}
             <span>{metric.suffix}</span>
           </div>
           <div className="mono metric-label">{metric.label}</div>
@@ -177,17 +177,17 @@ export function TrackComparison() {
       <img
         className="track-image"
         src={digital.url}
-        alt="Matching circuit represented as a wireframe CFD digital twin"
+        alt="O mesmo circuito representado como gémeo digital de CFD em malha tridimensional"
       />
       <div className="physical-layer" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
         <img
           className="track-image"
           src={track.url}
-          alt="Physical racing circuit with red-and-white curbs"
+          alt="Circuito real com corretores vermelhos e brancos"
         />
       </div>
-      <span className="comparison-tag physical-tag mono">01 / PHYSICAL TRACK</span>
-      <span className="comparison-tag virtual-tag mono">02 / DIGITAL TWIN</span>
+      <span className="comparison-tag physical-tag mono">01 / PISTA REAL</span>
+      <span className="comparison-tag virtual-tag mono">02 / GÉMEO DIGITAL</span>
       <div className="comparison-divider" style={{ left: `${position}%` }}>
         <span>
           <ArrowLeftRight />
@@ -199,10 +199,10 @@ export function TrackComparison() {
         max="98"
         value={position}
         onChange={(event) => setPosition(Number(event.target.value))}
-        aria-label="Physical track versus digital twin comparison"
+        aria-label="Comparação entre a pista real e o gémeo digital"
         className="comparison-range"
       />
-      <div className="comparison-caption mono">SAME CIRCUIT. TWO REALITIES.</div>
+      <div className="comparison-caption mono">O MESMO CIRCUITO. DUAS REALIDADES.</div>
     </div>
   );
 }
