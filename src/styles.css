@@ -1363,6 +1363,7 @@ body {
   background: transparent;
 }
 .scene-bg {
+  z-index: 0;
   width: 100vw;
   height: 100dvh;
   background: radial-gradient(ellipse at 50% 35%, oklch(1 0 0), var(--studio-top) 45%, var(--studio-bottom));
@@ -1440,6 +1441,8 @@ main > section:not(.carbon-section) {
 .hero-visual-wrap {
   display: none;
 }
+.presentation-page { isolation: isolate; }
+.presentation-page > main, .presentation-page > footer { position: relative; z-index: 1; }
 
 /* Cinematic scroll stage */
 .hero {

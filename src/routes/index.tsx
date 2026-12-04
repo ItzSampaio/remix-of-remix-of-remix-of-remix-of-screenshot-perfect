@@ -163,7 +163,7 @@ function Index() {
 
   return (
     <div
-      className={presenting ? "presentation-active" : ""}
+      className={presenting ? "presentation-page presentation-active" : "presentation-page"}
       onTouchStart={(event) => {
         const touch = event.touches[0];
         if (

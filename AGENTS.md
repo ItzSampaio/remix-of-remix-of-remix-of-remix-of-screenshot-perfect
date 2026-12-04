@@ -36,6 +36,7 @@ use the editor.
 - Keep the presentation as scrolling sections on the index route, with shared content data and dedicated interactive components; this preserves one continuous classroom presentation rather than a separate slide editor.
 - Define all presentation styling and color roles in the global CSS and use the shared Button for actions; this keeps the editorial theme consistent.
 - Keep presentation interactions browser-side and transient; the presentation does not require accounts or persistent user data.
-- Drive the cinematic camera from the pinned exploration section's local scroll progress, with shared browser-safe chapter/keyframe data; this keeps the narrative stable when other sections expand.
+- Drive the camera and model rotation from introduction progress followed by pinned exploration progress, with shared browser-safe motion functions; this animates the first scroll and stays stable when reading sections expand.
 - Keep the canvas behind only the introduction and exploration, with static reading surfaces and a reduced-motion camera; this prevents the car from obscuring content and avoids unnecessary rendering below the experience.
-- In development, the canvas exposes cameraPosition and storyProgress data attributes for scroll verification; these inspect the live scene without mounting a second renderer.
+- In development, the canvas exposes cameraPosition, storyProgress, and modelRotation data attributes for ordinary-wheel scroll verification; these inspect both the live camera and actual model without mounting a second renderer.
+- Layer the canvas at zero inside an isolated presentation wrapper and content at one; this avoids negative-z canvas disappearance across browser compositors.

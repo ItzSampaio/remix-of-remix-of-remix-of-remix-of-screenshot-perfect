@@ -6,6 +6,12 @@ export const scrollChapters = [
 ] as const;
 
 export const clampProgress = (value: number) => Math.max(0, Math.min(1, value));
+export function sceneProgress(introduction: number, exploration: number) {
+  return clampProgress(introduction) * 0.12 + clampProgress(exploration) * 0.88;
+}
+export function modelRotation(progress: number) {
+  return -Math.PI * 0.18 + clampProgress(progress) * Math.PI * 0.65;
+}
 export function storyProgress(top: number, height: number, viewport: number) {
   return clampProgress(-top / Math.max(1, height - viewport));
 }

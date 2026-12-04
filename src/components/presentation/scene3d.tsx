@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { ContactShadows, Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import formulaCar from "@/assets/models/formula-car.glb.asset.json";
-import { cameraKeys, clampProgress, easeCamera, storyProgress } from "./scroll-story";
+import { cameraKeys, clampProgress, easeCamera, modelRotation, sceneProgress, storyProgress } from "./scroll-story";
 
 type SceneState = { progress: number; hero: number; visible: boolean; reduced: boolean; pointerX: number; pointerY: number };
 const CAMERA_DAMPING = 7;
@@ -38,6 +38,8 @@ function Car({ state }: { state: MutableRefObject<SceneState> }) {
   const loaded = useGLTF(formulaCar.url, false, true, (loader) => loader.setKTX2Loader(decoder as never));
   const scene = useMemo(() => loaded.scene.clone(true), [loaded.scene]);
   const wheels = useRef<THREE.Object3D[]>([]);
+  const model = useRef<THREE.Group>(null);
+  const smoothProgress = useRef(0);
   const previousProgress = useRef(0);
   const fit = useMemo(() => {
     const box = new THREE.Box3().setFromObject(scene);
@@ -55,8 +57,13 @@ function Car({ state }: { state: MutableRefObject<SceneState> }) {
     wheels.current = list;
   }, [scene]);
   const ready = useRef(false);
-  useFrame(({ gl: renderer }) => {
-    const progress = state.current.progress;
+  useFrame(({ gl: renderer }, delta) => {
+    const progress = sceneProgress(state.current.hero, state.current.progress);
+    smoothProgress.current += (progress - smoothProgress.current) * (1 - Math.exp(-9 * Math.min(delta, 0.05)));
+    if (model.current) {
+      model.current.rotation.y = state.current.reduced ? modelRotation(0) : modelRotation(smoothProgress.current);
+      if (import.meta.env.DEV) renderer.domElement.dataset['modelRotation'] = model.current.rotation.y.toFixed(3);
+    }
     if (!state.current.reduced) wheels.current.forEach((wheel) => { wheel.rotation.x += (progress - previousProgress.current) * WHEEL_SCROLL_SPEED; });
     previousProgress.current = progress;
     if (!ready.current) {
@@ -65,7 +72,7 @@ function Car({ state }: { state: MutableRefObject<SceneState> }) {
       requestAnimationFrame(() => renderer.domElement.closest(".scene-bg")?.setAttribute("data-scene-ready", ""));
     }
   });
-  return <group rotation={[0, fit.alongX ? 0 : Math.PI / 2, 0]}><primitive object={scene} scale={fit.scale} position={[fit.x, fit.y, fit.z]} /></group>;
+  return <group ref={model}><group rotation={[0, fit.alongX ? 0 : Math.PI / 2, 0]}><primitive object={scene} scale={fit.scale} position={[fit.x, fit.y, fit.z]} /></group></group>;
 }
 
 /** Illustrative streamlines, not a computed CFD solution. */
@@ -122,7 +129,7 @@ function Rig({ state }: { state: MutableRefObject<SceneState> }) {
   useFrame((_, delta) => {
     const current = state.current;
     const alpha = current.reduced ? 1 : 1 - Math.exp(-CAMERA_DAMPING * Math.min(delta, 0.05));
-    target.progress += ((current.reduced ? 0 : current.progress) - target.progress) * alpha;
+    target.progress += ((current.reduced ? 0 : sceneProgress(current.hero, current.progress)) - target.progress) * alpha;
     sample(target.progress, target.position, target.look);
     const mobile = size.width < 760;
     target.position.multiplyScalar(mobile ? 1.65 : 1.5);
@@ -181,7 +188,7 @@ export function Scene3D() {
       if (!story) return;
       const bounds = story.getBoundingClientRect();
       state.current.progress = storyProgress(bounds.top, bounds.height, window.innerHeight);
-      state.current.hero = clampProgress(window.scrollY / Math.max(1, story.offsetTop));
+      state.current.hero = clampProgress(window.scrollY / Math.max(1, bounds.top + window.scrollY));
       state.current.reduced = motion.matches;
       const opacity = clampProgress(bounds.bottom / (window.innerHeight * 0.6));
       state.current.visible = opacity > 0;
@@ -205,7 +212,7 @@ export function Scene3D() {
       motion.removeEventListener("change", update);
     };
   }, []);
-  return <div ref={wrapper} className="scene-bg fixed inset-0 -z-10 pointer-events-none" aria-hidden="true">
+  return <div ref={wrapper} className="scene-bg fixed inset-0 pointer-events-none" aria-hidden="true">
     {mounted && <Canvas frameloop={visible ? "always" : "never"} dpr={[1, 1.5]} shadows camera={{ fov: 38, position: [7.4, 3.5, 9.2], near: 0.1, far: 120 }} gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}><SceneContents state={state} /></Canvas>}
   </div>;
 }
