@@ -17,11 +17,13 @@ export function StartLights() {
     return () => window.clearTimeout(timer);
   }, []);
   return visible ? (
-    <div className="start-lights" aria-label="A carregar o estúdio de simulação">
-      <span className="mono">ESTÚDIO DE ENGENHARIA & SIMULAÇÃO</span>
-      <strong>Além do Cockpit</strong>
-      <div className="loading-track"><span /></div>
-      <p>A calibrar o monolugar, a iluminação e a telemetria…</p>
+    <div className="start-lights" aria-label="Sequência de partida da Fórmula 1">
+      <div className="gantry">
+        {[0, 1, 2, 3, 4].map((light) => (
+          <span key={light} className={`start-light light-${light}`} />
+        ))}
+      </div>
+      <span className="mono">A INICIAR O SISTEMA</span>
     </div>
   ) : null;
 }

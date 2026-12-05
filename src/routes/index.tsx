@@ -4,15 +4,13 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpRight,
+  Plus,
   Box,
   Gauge,
   Layers3,
   Maximize,
   Minimize,
-  Orbit,
-  Plus,
   Radio,
-  Rotate3D,
   Users,
   Wind,
   Zap,
@@ -25,31 +23,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { adjacentSection, analysis, briefing, conclusion, pillars, sections } from "@/components/presentation/content";
 import {
-  adjacentSection,
-  analysis,
-  briefing,
-  conclusion,
-  pillars,
-  sections,
-} from "@/components/presentation/content";
-import { StartLights, Telemetry, TrackComparison } from "@/components/presentation/visuals";
+  SimulatorVisual,
+  StartLights,
+  Telemetry,
+  TrackComparison,
+} from "@/components/presentation/visuals";
 import { Scene3D } from "@/components/presentation/scene3d";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Além do Cockpit — A Realidade Virtual na Fórmula 1" },
+      { title: "RV na Fórmula 1 — Para além do físico" },
       {
         name: "description",
         content:
-          "Uma apresentação editorial e interativa sobre gémeos digitais, simuladores, aerodinâmica e realidade virtual na Fórmula 1.",
+          "Uma exploração interativa dos simuladores de Fórmula 1, da aerodinâmica virtual, do treino nas boxes e das transmissões imersivas.",
       },
-      { property: "og:title", content: "Além do Cockpit — A Realidade Virtual na Fórmula 1" },
+      { property: "og:title", content: "RV na Fórmula 1 — Para além do físico" },
       {
         property: "og:description",
         content:
-          "Explore um monolugar 3D e descubra como a realidade virtual transforma a engenharia e a pilotagem da Fórmula 1.",
+          "Desenvolvido no virtual. Comprovado na pista. Descubra a tecnologia que transforma a Fórmula 1 moderna.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -58,26 +54,15 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const navLabels = ["Contexto", "Aplicações", "Gémeo digital", "Em detalhe", "Análise"];
-const captionLabels = [
-  "INTRODUÇÃO & CONTEXTO",
-  "APLICAÇÕES DA REALIDADE VIRTUAL",
-  "GÉMEO DIGITAL & PISTA",
-  "TECNOLOGIA EM DETALHE",
-  "ANÁLISE CRÍTICA & CONCLUSÃO",
-];
+const navLabels = ["Introdução", "Aplicações", "Gémeo digital", "Em detalhe", "Próxima volta"];
 const pillarIcons = [Gauge, Wind, Users, Radio];
 
 function Index() {
   const [active, setActive] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [presenting, setPresenting] = useState(false);
-  const [airflow, setAirflow] = useState(false);
-  const [exploded, setExploded] = useState(false);
-  const [drs, setDrs] = useState(false);
-  const [orbit, setOrbit] = useState(false);
   const activeRef = useRef(0);
-  const progressRef = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const selectedPillar = selected === null ? undefined : pillars[selected];
 
   const jump = (index: number) => {
@@ -85,10 +70,14 @@ function Index() {
     if (!id) return;
     activeRef.current = index;
     setActive(index);
-    document.getElementById(id)?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-      block: "start",
-    });
+    document
+      .getElementById(id)
+      ?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+        block: "start",
+      });
     window.history.replaceState(null, "", `#${id}`);
   };
 
@@ -104,32 +93,39 @@ function Index() {
       { threshold: 0.08 },
     );
     document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
-
-    let frame = 0;
-    const update = () => {
-      frame = 0;
+    const updateActive = () => {
       let current = 0;
       sections.forEach((id, index) => {
         const element = document.getElementById(id);
-        if (element && element.getBoundingClientRect().top < window.innerHeight * 0.44) current = index;
+        if (element && element.getBoundingClientRect().top < window.innerHeight * 0.42)
+          current = index;
       });
       activeRef.current = current;
-      setActive((previous) => (previous === current ? previous : current));
-      const maximum = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = maximum > 0 ? Math.min(1, Math.max(0, window.scrollY / maximum)) : 0;
-      if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`;
+      setActive(current);
+    };
+    const depth = () => {
+      const h = window.innerHeight;
+      document.querySelectorAll<HTMLElement>("main > section, main > .page-shell").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const enter = Math.min(1, Math.max(0, (h - r.top) / (h * 0.7)));
+        const exit = Math.min(1, Math.max(0, (h * 0.3 - r.bottom) / (h * 0.3)));
+        el.style.setProperty("--enter", enter.toFixed(3));
+        el.style.setProperty("--exit", exit.toFixed(3));
+      });
+      document.documentElement.style.setProperty("--scroll", String(window.scrollY));
     };
     const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      updateActive();
+      requestAnimationFrame(depth);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    update();
+    window.addEventListener("resize", depth);
+    updateActive();
+    depth();
     return () => {
       revealObserver.disconnect();
-      cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", depth);
     };
   }, []);
 
@@ -165,132 +161,136 @@ function Index() {
   };
 
   return (
-    <div className={presenting ? "presentation-active" : ""}>
-      <Scene3D airflow={airflow} exploded={exploded} drs={drs} orbit={orbit} />
+    <div
+      className={presenting ? "presentation-active" : ""}
+      onTouchStart={(event) => {
+        const touch = event.touches[0];
+        if (
+          touch &&
+          selected === null &&
+          !(event.target as HTMLElement).closest(".track-comparison")
+        )
+          touchStart.current = { x: touch.clientX, y: touch.clientY };
+      }}
+      onTouchEnd={(event) => {
+        const touch = event.changedTouches[0];
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (
+          touch &&
+          start &&
+          Math.abs(touch.clientX - start.x) > 70 &&
+          Math.abs(touch.clientY - start.y) < 60
+        )
+          jump(adjacentSection(activeRef.current, touch.clientX < start.x ? 1 : -1));
+      }}
+    >
+      <Scene3D />
       <StartLights />
       <header className="site-header">
-        <div className="header-card">
-          <div className="header-main">
-            <a href="#overview" className="wordmark" aria-label="Além do Cockpit, introdução">
-              <span className="wordmark-title">Além do Cockpit</span>
-              <span className="wordmark-sub mono">RV · FÓRMULA 1</span>
-            </a>
-            <nav className="header-nav" aria-label="Secções da apresentação">
-              {sections.map((id, index) => (
-                <a
-                  key={id}
-                  href={`#${id}`}
-                  className={active === index ? "active" : ""}
-                  aria-current={active === index ? "location" : undefined}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    jump(index);
-                  }}
-                >
-                  <span>0{index + 1}.</span> {navLabels[index]}
-                </a>
-              ))}
-            </nav>
-            <Button variant="telemetry" className="header-present" onClick={togglePresentation}>
-              {presenting ? <Minimize /> : <Maximize />}
-              <span>{presenting ? "Sair" : "Apresentar"}</span>
-            </Button>
-          </div>
-          <div className="studio-controls" aria-label="Controlos do monolugar 3D">
-            <span className="controls-label mono">VISTA 3D</span>
-            <Button variant="telemetry" size="sm" aria-pressed={drs} onClick={() => setDrs((value) => !value)}>
-              <Rotate3D /> DRS
-            </Button>
-            <Button
-              variant="telemetry"
-              size="sm"
-              aria-pressed={exploded}
-              onClick={() => setExploded((value) => !value)}
-            >
-              <Layers3 /> Vista explodida
-            </Button>
-            <Button
-              variant="telemetry"
-              size="sm"
-              aria-pressed={airflow}
-              onClick={() => setAirflow((value) => !value)}
-            >
-              <Wind /> Fluxo CFD
-            </Button>
-            <Button
-              variant="telemetry"
-              size="sm"
-              aria-pressed={orbit}
-              onClick={() => setOrbit((value) => !value)}
-            >
-              <Orbit /> Órbita livre
-            </Button>
-            <span className="control-hint mono">{orbit ? "ARRASTE PARA RODAR" : "CÂMARA GUIADA PELO SCROLL"}</span>
-          </div>
-          <div className="scroll-track" aria-hidden="true">
-            <div ref={progressRef} />
-          </div>
+        <div className="page-shell header-inner">
+          <a href="#overview" className="wordmark" aria-label="RV na Fórmula 1, introdução">
+            RV
+            <span className="brand-slash" />
+            <span className="brand-box">F1</span>
+          </a>
+          <nav className="header-nav" aria-label="Secções da apresentação">
+            {sections.map((id, index) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className={active === index ? "active" : ""}
+                onClick={(event) => {
+                  event.preventDefault();
+                  jump(index);
+                }}
+              >
+                {navLabels[index]}
+              </a>
+            ))}
+          </nav>
+          <Button variant="telemetry" className="header-present" onClick={togglePresentation}>
+            {presenting ? <Minimize /> : <Maximize />}
+            {presenting ? "Sair da apresentação" : "Apresentar"}
+          </Button>
         </div>
       </header>
-
-      <main className="editorial-scroll">
-        <section id="overview" className="studio-section hero page-shell" aria-label="Introdução">
-          <div className="editorial-card hero-card reveal">
-            <p className="section-kicker mono">01 // INTRODUÇÃO & CONTEXTO REGULAMENTAR</p>
-            <h1>
-              Além do Cockpit
-              <span>A Realidade Virtual na Fórmula 1</span>
-            </h1>
-            <p className="hero-intro">
-              Antes de as luzes se apagarem, a corrida já começou. As restrições da FIA e o teto
-              orçamental transformaram a simulação no principal espaço de desenvolvimento da Fórmula 1.
-            </p>
-            <div className="hero-specs">
-              <div>
-                <span className="mono">TESTES EM PISTA</span>
-                <strong>Restritos FIA</strong>
-              </div>
-              <div>
-                <span className="mono">TETO FINANCEIRO</span>
-                <strong>Budget Cap</strong>
-              </div>
-              <div>
-                <span className="mono">CICLO VIRTUAL</span>
-                <strong>Contínuo</strong>
+      <main>
+        <section id="overview" className="hero page-shell" aria-label="Introdução">
+          <div className="section-kicker mono">
+            <span>
+              <i className="kicker-dot" />
+              PARA ALÉM DO FÍSICO
+            </span>
+            <span className="kicker-end">FÓRMULA 1 / TECNOLOGIA</span>
+          </div>
+          <div className="hero-grid">
+            <div className="hero-visual-wrap">
+              <SimulatorVisual />
+              <div className="image-caption mono">
+                <span>FIG. 01 — SIMULAÇÃO COM PILOTO</span>
+                <span>VISUAL CONCEPTUAL</span>
               </div>
             </div>
-            <div className="hero-actions">
-              <Button variant="racing" onClick={() => jump(1)}>
-                Iniciar apresentação <ArrowUpRight />
-              </Button>
-              <span className="mono">ENGENHARIA. SEM LIMITES.</span>
+            <div className="hero-copy">
+              <div className="eyebrow mono">
+                <Zap />
+                A NOVA FRONTEIRA DO AUTOMOBILISMO
+              </div>
+              <h1>
+                <span>REALIDADE</span>
+                <span className="outline-title">VIRTUAL</span>
+                <span>NA FÓRMULA 1</span>
+              </h1>
+              <p>
+                Antes de as luzes se apagarem, a corrida já começou. Descubra o mundo virtual
+                que transforma a Fórmula 1 moderna.
+              </p>
+              <div className="hero-actions">
+                <Button variant="racing" onClick={() => jump(1)}>
+                  Iniciar apresentação
+                  <ArrowUpRight />
+                </Button>
+                <span className="mono">
+                  ENGENHARIA.
+                  <br />
+                  SEM LIMITES.
+                </span>
+              </div>
             </div>
           </div>
-          <a href="#applications" className="hero-scroll-cue mono" onClick={(event) => {
-            event.preventDefault();
-            jump(1);
-          }}>
-            EXPLORAR O MONOLUGAR <ArrowDown />
-          </a>
+          <div className="hero-baseline">
+            <span className="mono">DESENVOLVIDO NO VIRTUAL. COMPROVADO NA PISTA.</span>
+            <a href="#applications" className="mono">
+              EXPLORAR A TECNOLOGIA
+              <ArrowDown />
+            </a>
+          </div>
         </section>
-
-        <div className="page-shell telemetry-wrap reveal">
+        <div className="page-shell">
           <Telemetry />
         </div>
-
-        <section id="applications" className="studio-section page-shell" aria-label="Principais aplicações da RV">
-          <div className="editorial-card wide-card reveal">
-            <div className="section-heading">
-              <div>
-                <p className="section-kicker mono">02 // AS APLICAÇÕES</p>
-                <h2>Precisão digital. <em>Talento humano.</em></h2>
-              </div>
+        <section id="applications" className="carbon-section" aria-label="Principais aplicações da RV">
+          <div className="page-shell">
+            <div className="section-kicker mono">
+              <span>
+                <i className="kicker-dot" />
+                01 / AS APLICAÇÕES
+              </span>
+              <span>QUATRO PILARES. UMA VANTAGEM COMPETITIVA.</span>
+            </div>
+            <div className="section-heading reveal">
+              <h2>
+                NÃO É UM JOGO.
+                <br />
+                <em>É UMA REVOLUÇÃO.</em>
+              </h2>
               <p>
-                Da preparação do piloto à transmissão, a realidade virtual liga engenharia,
-                estratégia e experiência num mesmo ecossistema.
+                Da primeira volta virtual à transmissão da corrida, a simulação transforma a forma
+                como a Fórmula 1 se prepara, desenvolve e comunica.
               </p>
             </div>
-            <div className="pillar-grid">
+            <div className="pillar-grid reveal">
               {pillars.map((pillar, index) => {
                 const Icon = pillarIcons[index] ?? Box;
                 return (
@@ -302,64 +302,99 @@ function Index() {
                     aria-label={`Explorar ${pillar.title}`}
                   >
                     <div className="pillar-top">
-                      <span className="pillar-number">{pillar.number}</span>
+                      <span className="pillar-number">{pillar.number} /</span>
                       <span className="mono">{pillar.category}</span>
                     </div>
-                    <Icon className="pillar-icon" />
+                    <div className="pillar-icon">
+                      <Icon />
+                    </div>
                     <h3>{pillar.title}</h3>
                     <p>{pillar.text}</p>
-                    <div className="pillar-bottom mono">
-                      EXPLORAR APLICAÇÃO <ArrowUpRight />
+                    <div className="pillar-bottom">
+                      <span className="mono">EXPLORAR APLICAÇÃO</span>
+                      <ArrowUpRight />
                     </div>
                   </Button>
                 );
               })}
             </div>
-            <div className="section-footnote mono">
-              O MUNDO VIRTUAL NÃO SUBSTITUI O REAL. TORNA-O MELHOR. <Zap />
+            <div className="section-footnote">
+              <span className="mono">
+                O MUNDO VIRTUAL NÃO SUBSTITUI O REAL. TORNA-O MELHOR.
+              </span>
+              <Layers3 />
             </div>
           </div>
         </section>
-
-        <section id="digital-twin" className="studio-section align-right page-shell" aria-label="Comparação entre a pista e o gémeo digital">
-          <div className="editorial-card comparison-card reveal">
-            <div className="section-heading">
-              <div>
-                <p className="section-kicker mono">03 // DUAS REALIDADES</p>
-                <h2>Uma pista. <em>Infinitas possibilidades.</em></h2>
-              </div>
-              <p>Arraste o divisor para comparar o circuito físico com a sua réplica digital.</p>
-            </div>
+        <section
+          id="digital-twin"
+          className="comparison-section page-shell"
+          aria-label="Comparação entre a pista e o gémeo digital"
+        >
+          <div className="section-kicker mono">
+            <span>
+              <i className="kicker-dot" />
+              02 / DUAS REALIDADES
+            </span>
+            <span className="kicker-end">FÍSICO × DIGITAL</span>
+          </div>
+          <div className="section-heading reveal">
+            <h2>
+              UMA PISTA.
+              <br />
+              INFINITAS POSSIBILIDADES.
+            </h2>
+            <p>
+              No asfalto, cada volta tem um custo. Num gémeo digital, cada variável torna-se uma
+              oportunidade.
+            </p>
+          </div>
+          <div className="reveal">
             <TrackComparison />
-            <div className="comparison-benefits">
+          </div>
+          <div className="comparison-benefits reveal">
+            <div>
+              <span className="mono">01 /</span>
               <div>
-                <span className="mono">01 /</span>
-                <div>
-                  <h3>A referência física</h3>
-                  <p>Aderência, clima e forças reais. Uma validação essencial, limitada pelos regulamentos e pelos circuitos.</p>
-                </div>
+                <h3>A referência física</h3>
+                <p>
+                  Aderência, clima e forças reais. Uma validação essencial, limitada pelos regulamentos
+                  de testes e pela disponibilidade dos circuitos.
+                </p>
               </div>
+            </div>
+            <div>
+              <span className="mono">02 /</span>
               <div>
-                <span className="mono">02 /</span>
-                <div>
-                  <h3>A vantagem virtual</h3>
-                  <p>Cenários repetíveis, afinações rápidas e análise CFD antes de fabricar a primeira peça em carbono.</p>
-                </div>
+                <h3>A vantagem virtual</h3>
+                <p>
+                  Cenários repetíveis, afinações rápidas e análise com base em CFD. Testar
+                  possibilidades antes de fabricar em carbono.
+                </p>
               </div>
             </div>
           </div>
         </section>
-
-        <section id="briefing" className="studio-section page-shell" aria-label="Guia em detalhe">
-          <div className="editorial-card briefing-card reveal">
-            <div className="section-heading">
-              <div>
-                <p className="section-kicker mono">04 // TECNOLOGIA EM DETALHE</p>
-                <h2>Por trás <em>do monolugar.</em></h2>
-              </div>
-              <p>Do contexto às aplicações. Abra cada tópico para ler a explicação completa.</p>
+        <section id="briefing" className="carbon-section" aria-label="Guia em detalhe">
+          <div className="page-shell">
+            <div className="section-kicker mono">
+              <span>
+                <i className="kicker-dot" />
+                03 / EM DETALHE
+              </span>
+              <span>PARA ALÉM DO HABITÁCULO</span>
             </div>
-            <div className="briefing-list">
+            <div className="section-heading reveal">
+              <h2>
+                A RV NA
+                <br />
+                <em>FÓRMULA 1.</em>
+              </h2>
+              <p>
+                Do contexto às aplicações. Abra cada tópico para ler mais.
+              </p>
+            </div>
+            <div className="briefing-list reveal">
               {briefing.map((topic) => (
                 <details key={topic.number} className="briefing-item">
                   <summary>
@@ -371,65 +406,82 @@ function Index() {
                     <Plus className="briefing-toggle" />
                   </summary>
                   <div className="briefing-body">
-                    {topic.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                    {topic.paragraphs.map((paragraph) => (
+                      <p key={paragraph}>{paragraph}</p>
+                    ))}
                   </div>
                 </details>
               ))}
             </div>
           </div>
         </section>
-
-        <section id="next-lap" className="studio-section page-shell" aria-label="Análise crítica e conclusão">
-          <div className="editorial-card analysis-card reveal">
-            <div className="section-heading">
-              <div>
-                <p className="section-kicker mono">05 // ANÁLISE CRÍTICA</p>
-                <h2>O virtual é poderoso. <em>O real é insubstituível.</em></h2>
+        <section
+          id="next-lap"
+          className="future-section page-shell"
+          aria-label="Limitações e perspetivas futuras"
+        >
+          <div className="section-kicker mono">
+            <span>
+              <i className="kicker-dot" />
+              04 / A PRÓXIMA VOLTA
+            </span>
+            <span className="kicker-end">OS LIMITES. AS POSSIBILIDADES.</span>
+          </div>
+          <div className="section-heading reveal">
+            <h2>
+              ANÁLISE CRÍTICA.
+              <br />
+              <em>VANTAGENS VS. LIMITAÇÕES.</em>
+            </h2>
+            <p>O virtual é poderoso. O real continua insubstituível.</p>
+          </div>
+          <div className="analysis-table reveal" role="table" aria-label="Vantagens e limitações da RV na F1">
+            <div className="analysis-row analysis-head mono" role="row">
+              <span role="columnheader">Dimensão</span>
+              <span role="columnheader">Vantagens da RV na F1</span>
+              <span role="columnheader">Limitações e Desafios Técnicos</span>
+            </div>
+            {analysis.map((row) => (
+              <div className="analysis-row" role="row" key={row.dimension}>
+                <strong role="cell">{row.dimension}</strong>
+                <p role="cell" className="analysis-pro">{row.pro}</p>
+                <p role="cell" className="analysis-con">{row.con}</p>
               </div>
-              <p>Um balanço entre as vantagens da simulação e os limites que a pista continua a impor.</p>
-            </div>
-            <div className="analysis-table" role="table" aria-label="Vantagens e limitações da RV na F1">
-              <div className="analysis-row analysis-head mono" role="row">
-                <span role="columnheader">Dimensão</span>
-                <span role="columnheader">Vantagens</span>
-                <span role="columnheader">Limitações e desafios</span>
-              </div>
-              {analysis.map((row) => (
-                <div className="analysis-row" role="row" key={row.dimension}>
-                  <strong role="cell">{row.dimension}</strong>
-                  <p role="cell" className="analysis-pro">{row.pro}</p>
-                  <p role="cell" className="analysis-con">{row.con}</p>
-                </div>
-              ))}
-            </div>
-            <div className="conclusion">
-              <span className="mono">VISÃO PESSOAL & CONCLUSÃO</span>
-              {conclusion.map((paragraph) => <p key={paragraph.slice(0, 24)}>{paragraph}</p>)}
-            </div>
+            ))}
+          </div>
+          <div className="conclusion reveal">
+            <span className="mono">05 / VISÃO PESSOAL E CONCLUSÃO</span>
+            {conclusion.map((paragraph) => (
+              <p key={paragraph.slice(0, 24)}>{paragraph}</p>
+            ))}
           </div>
         </section>
       </main>
-
-      <footer className="page-shell editorial-footer">
+      <footer className="page-shell">
         <div className="footer-panel">
           <div className="footer-main">
-            <div className="footer-title">A próxima vantagem começa <span>antes da partida.</span></div>
+            <div className="footer-title">
+              A PRÓXIMA VANTAGEM
+              <br />
+              COMEÇA <span>ANTES DA PARTIDA.</span>
+            </div>
             <nav className="footer-links" aria-label="Acesso rápido às secções">
-              {sections.map((id, index) => <a href={`#${id}`} key={id}>{navLabels[index]}</a>)}
+              {sections.map((id, index) => (
+                <a href={`#${id}`} key={id}>
+                  {navLabels[index]}
+                </a>
+              ))}
             </nav>
           </div>
-          <div className="footer-meta mono">
-            <span>ALÉM DO COCKPIT / ENGENHARIA · SIMULAÇÃO · FÓRMULA 1</span>
-            <a href="#overview">VOLTAR AO INÍCIO <ArrowUp /></a>
+          <div className="footer-meta">
+            <span className="mono">RV / F1 — UMA EXPLORAÇÃO DA ENGENHARIA E DAS POSSIBILIDADES</span>
+            <a href="#overview" className="mono">
+              VOLTAR AO INÍCIO
+              <ArrowUp />
+            </a>
           </div>
         </div>
       </footer>
-
-      <div className="section-caption mono" aria-live="polite">
-        <span>0{active + 1} // {captionLabels[active]}</span>
-        <span>{orbit ? "ÓRBITA LIVRE ATIVA" : "ESTÚDIO DE ENGENHARIA & SIMULAÇÃO"}</span>
-      </div>
-
       <nav className="section-progress" aria-label="Progresso da apresentação">
         {sections.map((id, index) => (
           <a
@@ -438,26 +490,32 @@ function Index() {
             aria-label={navLabels[index]}
             aria-current={active === index ? "location" : undefined}
             className={active === index ? "active" : ""}
-            onClick={(event) => {
-              event.preventDefault();
-              jump(index);
-            }}
           />
         ))}
       </nav>
-
-      <Dialog open={selectedPillar !== undefined} onOpenChange={(open) => { if (!open) setSelected(null); }}>
+      <Dialog
+        open={selectedPillar !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+      >
         <DialogContent className="detail-dialog">
           {selectedPillar && (
             <>
               <DialogHeader>
-                <span className="dialog-kicker mono">{selectedPillar.number} / {selectedPillar.category}</span>
+                <span className="dialog-kicker mono">
+                  {selectedPillar.number} / {selectedPillar.category}
+                </span>
                 <DialogTitle className="dialog-title">{selectedPillar.title}</DialogTitle>
-                <DialogDescription className="dialog-subtitle">{selectedPillar.subtitle}</DialogDescription>
+                <DialogDescription className="dialog-subtitle">
+                  {selectedPillar.subtitle}
+                </DialogDescription>
               </DialogHeader>
               <div className="dialog-body">
                 <h3>{selectedPillar.heading}</h3>
-                {selectedPillar.details.map((detail) => <p key={detail}>{detail}</p>)}
+                {selectedPillar.details.map((detail) => (
+                  <p key={detail}>{detail}</p>
+                ))}
               </div>
               <div className="dialog-takeaway">{selectedPillar.takeaway}</div>
             </>
