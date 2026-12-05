@@ -36,3 +36,5 @@ use the editor.
 - Keep the presentation as scrolling sections on the index route, with shared content data and dedicated interactive components; this preserves one continuous classroom presentation rather than a separate slide editor.
 - Define all presentation styling and color roles in the global CSS and use the shared Button for actions; this keeps the editorial theme consistent.
 - Keep presentation interactions browser-side and transient; the presentation does not require accounts or persistent user data.
+
+- Read 3D studio color roles from global CSS after mounting, and mark scene readiness only after the model draws; this keeps the canvas theme aligned and visual checks meaningful.

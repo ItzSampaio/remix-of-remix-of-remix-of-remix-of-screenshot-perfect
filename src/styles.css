@@ -36,10 +36,10 @@
   --background: oklch(0.965 0.005 106);
   --foreground: oklch(0.178 0.002 286);
   --card: oklch(0.99 0.002 106);
-  --primary: oklch(0.93 0.233 121);
-  --primary-foreground: oklch(0.178 0.002 286);
+  --primary: oklch(0.5 0.18 28);
+  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.92 0.004 106);
-  --accent: oklch(0.91 0.025 120);
+  --accent: oklch(0.94 0.025 28);
   --muted-foreground: oklch(0.48 0.006 106);
   --border: oklch(0.83 0.006 106);
   --carbon: oklch(0.191 0 0);
@@ -49,7 +49,7 @@
   --carbon-border: oklch(0.34 0 0);
   --destructive: oklch(0.61 0.24 27);
   --scrim: oklch(0.1 0 0 / 0.7);
-  --radius: 1rem;
+  --radius: 0.5rem;
 }
 * {
   box-sizing: border-box;
@@ -1255,10 +1255,10 @@ h1 .outline-title {
 }
 
 .briefing-list {
-  border-top: 1px solid rgb(255 255 255 / 0.14);
+  border-top: 1px solid var(--border);
 }
 .briefing-item {
-  border-bottom: 1px solid rgb(255 255 255 / 0.14);
+  border-bottom: 1px solid var(--border);
 }
 .briefing-item summary {
   display: grid;
@@ -1308,7 +1308,7 @@ h1 .outline-title {
   font-size: 15px;
   line-height: 1.75;
   margin: 0 0 12px;
-  color: rgb(255 255 255 / 0.82);
+  color: var(--muted-foreground);
 }
 @media (max-width: 640px) {
   .briefing-item summary {
@@ -1361,50 +1361,100 @@ main > .page-shell {
   }
 }
 
-/* 3D background + light studio glass theme */
+/* White technical studio: shared roles for the page and the 3D scene. */
 :root {
-  --background: oklch(0.97 0.004 250 / 0.72);
-  --foreground: oklch(0.2 0.01 260);
-  --card: oklch(1 0 0 / 0.7);
-  --secondary: oklch(0.93 0.006 250 / 0.7);
-  --muted-foreground: oklch(0.45 0.012 260);
-  --border: oklch(0.2 0.01 260 / 0.14);
-  --carbon: oklch(0.2 0.015 260 / 0.82);
-  --primary-foreground: oklch(0.15 0 0);
-  --studio-top: oklch(0.96 0.006 250);
-  --studio-bottom: oklch(0.86 0.012 250);
+  --background: oklch(0.975 0.002 100);
+  --foreground: oklch(0.2 0.004 50);
+  --card: oklch(1 0 0 / 0.88);
+  --secondary: oklch(0.94 0.002 100);
+  --muted-foreground: oklch(0.46 0.008 70);
+  --border: oklch(0.2 0.004 50 / 0.15);
+  --studio-top: oklch(0.995 0.001 100);
+  --studio-bottom: oklch(0.91 0.003 100);
+  --studio-panel: oklch(0.99 0.002 100 / 0.92);
+  --positive: oklch(0.44 0.09 164);
+  --scene-flow: #8eb4ca;
+  --scene-racing: #b81d13;
+  --scene-fog: #f1f2f0;
+  --scene-light: #ffffff;
+  --scene-fill: #d4d8d7;
+  --scene-ground: #eceeec;
+  --scene-grid: #d9dddb;
+  --scene-grid-minor: #e4e7e5;
 }
-html {
-  background: var(--studio-bottom);
-}
-html,
-body {
-  overflow-x: clip;
-}
-body {
-  background: transparent;
-}
+html { background: var(--studio-bottom); }
+html, body { overflow-x: clip; }
+body { background: transparent; }
 .scene-bg {
   width: 100vw;
   height: 100dvh;
-  background: radial-gradient(ellipse at 50% 35%, oklch(1 0 0), var(--studio-top) 45%, var(--studio-bottom));
+  background: radial-gradient(ellipse at 50% 35%, var(--studio-top), var(--studio-bottom));
 }
-.scene-bg canvas {
-  display: block;
-}
-.site-header,
-main > section:not(.carbon-section),
-.carbon-section,
-.footer-panel {
+.scene-bg canvas { display: block; }
+.site-header {
+  background: var(--studio-panel);
   backdrop-filter: blur(14px);
 }
-main > section:not(.carbon-section) {
-  background: oklch(1 0 0 / 0.62);
-  border-radius: var(--radius);
+main > section:not(.hero) {
+  background: var(--studio-panel);
+  border-radius: 0;
+  backdrop-filter: blur(10px);
 }
 .hero {
-  background: transparent !important;
-  backdrop-filter: none !important;
+  background: transparent;
+  min-height: min(720px, calc(100svh - 120px));
+  display: flex;
+  flex-direction: column;
+}
+.hero-grid {
+  display: flex;
+  justify-content: flex-end;
+  flex: 1;
+  align-items: center;
+}
+.hero-copy { width: 48%; min-width: 0; }
+.hero-copy h1 { font-size: 90px; }
+.hero-copy > p { color: var(--foreground); max-width: 420px; }
+.hero-baseline { margin-top: 24px; }
+.carbon-section { color: var(--foreground); border-top: 1px solid var(--border); }
+.carbon-section .section-kicker,
+.section-heading > p,
+.section-footnote,
+.briefing-head span { color: var(--muted-foreground); }
+.pillar-card {
+  background: var(--card);
+  color: var(--foreground);
+  border-color: var(--border);
+  border-radius: 8px;
+}
+.pillar-card:hover { background: var(--secondary); }
+.pillar-top, .pillar-card p { color: var(--muted-foreground); }
+.pillar-icon svg { color: var(--foreground); }
+.pillar-bottom { border-color: var(--border); }
+.pillar-number, .briefing-item summary .mono { color: var(--primary); }
+.footer-panel {
+  background: var(--studio-panel);
+  color: var(--foreground);
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+.footer-links, .footer-meta { color: var(--muted-foreground); }
+.footer-meta { border-color: var(--border); }
+.dialog-takeaway { color: var(--primary-foreground); }
+.hero-actions > span { color: var(--foreground); }
+@media (max-width: 1100px) {
+  .hero-copy h1 { font-size: 74px; }
+}
+@media (max-width: 760px) {
+  .hero { min-height: 0; }
+  .hero-grid { display: block; margin-top: 24px; }
+  .hero-copy { width: 100%; }
+  .hero-copy h1 { font-size: 64px; }
+  .hero-copy > p { max-width: 330px; }
+  .hero-baseline { margin-top: 210px; }
+}
+@media (max-width: 370px) {
+  .hero-copy h1 { font-size: 56px; }
 }
 .analysis-table {
   display: grid;
@@ -1427,13 +1477,13 @@ main > section:not(.carbon-section) {
   line-height: 1.55;
 }
 .analysis-head {
-  background: var(--carbon);
-  color: var(--carbon-foreground);
+  background: var(--secondary);
+  color: var(--foreground);
   font-size: 0.75rem;
   text-transform: uppercase;
 }
 .analysis-pro {
-  border-left: 3px solid var(--primary);
+  border-left: 3px solid var(--positive);
   padding-left: 0.9rem;
 }
 .analysis-con {
@@ -1443,9 +1493,10 @@ main > section:not(.carbon-section) {
 .conclusion {
   margin-top: 3rem;
   padding: 2rem;
-  border-radius: var(--radius);
-  background: var(--carbon);
-  color: var(--carbon-foreground);
+  border-radius: 0;
+  border-top: 2px solid var(--primary);
+  background: transparent;
+  color: var(--foreground);
 }
 .conclusion p {
   font-size: 1.15rem;
@@ -1460,7 +1511,4 @@ main > section:not(.carbon-section) {
   .analysis-head {
     display: none;
   }
-}
-.hero-visual-wrap {
-  visibility: hidden;
 }

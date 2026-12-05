@@ -10,7 +10,7 @@ import {
   Layers3,
   Maximize,
   Minimize,
-  Radio,
+  ShieldCheck,
   Users,
   Wind,
   Zap,
@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/dialog";
 import { adjacentSection, analysis, briefing, conclusion, pillars, sections } from "@/components/presentation/content";
 import {
-  SimulatorVisual,
   StartLights,
   Telemetry,
   TrackComparison,
@@ -33,15 +32,16 @@ import {
 import { Scene3D } from "@/components/presentation/scene3d";
 
 export const Route = createFileRoute("/")({
+  ssr: false,
   head: () => ({
     meta: [
-      { title: "RV na Fórmula 1 — Para além do físico" },
+      { title: "Além do Cockpit — Realidade Virtual na Fórmula 1" },
       {
         name: "description",
         content:
-          "Uma exploração interativa dos simuladores de Fórmula 1, da aerodinâmica virtual, do treino nas boxes e das transmissões imersivas.",
+          "Contexto FIA, gémeos digitais e LiDAR, simuladores DIL, CFD em escala real, pit stops e segurança: a realidade virtual na Fórmula 1.",
       },
-      { property: "og:title", content: "RV na Fórmula 1 — Para além do físico" },
+      { property: "og:title", content: "Além do Cockpit — Realidade Virtual na Fórmula 1" },
       {
         property: "og:description",
         content:
@@ -55,7 +55,7 @@ export const Route = createFileRoute("/")({
 });
 
 const navLabels = ["Introdução", "Aplicações", "Gémeo digital", "Em detalhe", "Próxima volta"];
-const pillarIcons = [Gauge, Wind, Users, Radio];
+const pillarIcons = [Gauge, Wind, Users, ShieldCheck];
 
 function Index() {
   const [active, setActive] = useState(0);
@@ -220,31 +220,22 @@ function Index() {
           <div className="section-kicker mono">
             <span>
               <i className="kicker-dot" />
-              PARA ALÉM DO FÍSICO
+              ALÉM DO COCKPIT
             </span>
             <span className="kicker-end">FÓRMULA 1 / TECNOLOGIA</span>
           </div>
           <div className="hero-grid">
-            <div className="hero-visual-wrap">
-              <SimulatorVisual />
-              <div className="image-caption mono">
-                <span>FIG. 01 — SIMULAÇÃO COM PILOTO</span>
-                <span>VISUAL CONCEPTUAL</span>
-              </div>
-            </div>
             <div className="hero-copy">
               <div className="eyebrow mono">
                 <Zap />
-                A NOVA FRONTEIRA DO AUTOMOBILISMO
+                REALIDADE VIRTUAL · FÓRMULA 1
               </div>
               <h1>
-                <span>REALIDADE</span>
-                <span className="outline-title">VIRTUAL</span>
-                <span>NA FÓRMULA 1</span>
+                <span>ALÉM DO</span>
+                <span className="outline-title">COCKPIT</span>
               </h1>
               <p>
-                Antes de as luzes se apagarem, a corrida já começou. Descubra o mundo virtual
-                que transforma a Fórmula 1 moderna.
+                A Realidade Virtual na Fórmula 1. Restrições da FIA e teto orçamental levam a engenharia para o ambiente digital — antes da fabricação física.
               </p>
               <div className="hero-actions">
                 <Button variant="racing" onClick={() => jump(1)}>
@@ -252,9 +243,9 @@ function Index() {
                   <ArrowUpRight />
                 </Button>
                 <span className="mono">
-                  ENGENHARIA.
+                  ANÁLISE DIGITAL.
                   <br />
-                  SEM LIMITES.
+                  VALIDAÇÃO REAL.
                 </span>
               </div>
             </div>
@@ -286,8 +277,7 @@ function Index() {
                 <em>É UMA REVOLUÇÃO.</em>
               </h2>
               <p>
-                Da primeira volta virtual à transmissão da corrida, a simulação transforma a forma
-                como a Fórmula 1 se prepara, desenvolve e comunica.
+                Do piloto no simulador à análise de acidentes, a RV apoia o desenvolvimento técnico, a coordenação nas boxes e a preparação da equipa.
               </p>
             </div>
             <div className="pillar-grid reveal">
@@ -391,7 +381,7 @@ function Index() {
                 <em>FÓRMULA 1.</em>
               </h2>
               <p>
-                Do contexto às aplicações. Abra cada tópico para ler mais.
+                Contexto FIA, gémeos digitais, simuladores DIL, CFD e operações de pit stop.
               </p>
             </div>
             <div className="briefing-list reveal">
@@ -439,7 +429,7 @@ function Index() {
             <div className="analysis-row analysis-head mono" role="row">
               <span role="columnheader">Dimensão</span>
               <span role="columnheader">Vantagens da RV na F1</span>
-              <span role="columnheader">Limitações e Desafios Técnicos</span>
+              <span role="columnheader">Limitações e desafios técnicos</span>
             </div>
             {analysis.map((row) => (
               <div className="analysis-row" role="row" key={row.dimension}>
@@ -450,7 +440,7 @@ function Index() {
             ))}
           </div>
           <div className="conclusion reveal">
-            <span className="mono">05 / VISÃO PESSOAL E CONCLUSÃO</span>
+            <span className="mono">06 / SÍNTESE FINAL</span>
             {conclusion.map((paragraph) => (
               <p key={paragraph.slice(0, 24)}>{paragraph}</p>
             ))}

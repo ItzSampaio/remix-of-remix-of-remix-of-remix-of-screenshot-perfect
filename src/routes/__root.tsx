@@ -81,13 +81,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "RV / F1 — Para além do físico" },
+      { title: "Além do Cockpit — RV na Fórmula 1" },
       {
         name: "description",
         content:
           "A realidade virtual no encontro entre a engenharia da Fórmula 1 e o desempenho humano.",
       },
-      { property: "og:title", content: "RV / F1 — Para além do físico" },
+      { property: "og:title", content: "Além do Cockpit — RV na Fórmula 1" },
       { property: "og:description", content: "Explore o mundo virtual por trás da Fórmula 1 moderna." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
