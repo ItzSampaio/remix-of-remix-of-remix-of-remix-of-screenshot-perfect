@@ -11,10 +11,10 @@ type StudioPalette = { flow: string; racing: string; fog: string; light: string;
 const KEYS: { at: number; pos: [number, number, number]; look: [number, number, number] }[] = [
   { at: 0.0, pos: [7, 3.2, 9], look: [0, 0.6, 0] }, // wide establishing shot
   { at: 0.2, pos: [6, 2.6, 7.5], look: [0, 0.6, 0] },
-  { at: 0.4, pos: [-4.2, 1.9, 0.6], look: [2.5, 0.5, 0] }, // chase cam over the halo
-  { at: 0.6, pos: [0.4, 1.1, 7], look: [0, 0.5, 0] }, // side view, airflow
+  { at: 0.4, pos: [-7, 3, 8], look: [0, 0.6, 0] }, // rear three-quarter view
+  { at: 0.6, pos: [0.4, 3, 11], look: [0, 0.5, 0] }, // full side view, airflow
   { at: 0.8, pos: [0.2, 13, 0.6], look: [0, 0, 0] }, // top-down tactical
-  { at: 1.0, pos: [4.6, 0.55, -2.4], look: [1.4, 0.35, 0] }, // low front-wing sweep
+  { at: 1.0, pos: [8, 3, -8], look: [0, 0.6, 0] }, // full front three-quarter view
 ];
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -126,10 +126,12 @@ function Rig({ progress, reduced }: { progress: React.MutableRefObject<number>; 
     const dt = Math.min(delta, 0.05);
     target.p += (progress.current - target.p) * (1 - Math.exp(-4 * dt));
     sample(target.p, target.pos, target.look);
-    target.pos.multiplyScalar(size.width < 760 ? 1.7 : 1.08);
+    // Keep the entire 5.5 m car inside the reserved studio viewport.
+    const aspect = size.width / Math.max(1, size.height);
+    const distance = Math.max(10, 8.2 / Math.min(1, aspect));
+    target.pos.sub(target.look).normalize().multiplyScalar(distance).add(target.look);
     if (camera instanceof THREE.PerspectiveCamera) {
-      const opening = Math.max(0, 1 - target.p / 0.12);
-      camera.setViewOffset(size.width, size.height, size.width < 760 ? 0 : size.width * 0.25 * opening, size.width < 760 ? -size.height * 0.17 * opening : 0, size.width, size.height);
+      camera.clearViewOffset();
     }
     camera.position.lerp(target.pos, reduced ? 1 : 1 - Math.exp(-5 * dt));
     target.cur.lerp(target.look, reduced ? 1 : 1 - Math.exp(-5 * dt));
