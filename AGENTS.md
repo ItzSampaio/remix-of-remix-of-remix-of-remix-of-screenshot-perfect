@@ -38,3 +38,5 @@ use the editor.
 - Keep presentation interactions browser-side and transient; the presentation does not require accounts or persistent user data.
 
 - Read 3D studio color roles from global CSS after mounting, and mark scene readiness only after the model draws; this keeps the canvas theme aligned and visual checks meaningful.
+- Reserve a fixed center studio and two side columns on desktop, with a separate top studio above the scrolling reading area on mobile; this prevents content and dialogs from covering the car.
+- Drive section navigation and camera progress from the main reading area's scroll position, and fit the camera to the studio aspect ratio; this preserves full-car framing at every scroll position.

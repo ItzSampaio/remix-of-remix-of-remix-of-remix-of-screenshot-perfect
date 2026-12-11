@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/dialog";
 import { adjacentSection, analysis, briefing, conclusion, pillars, sections } from "@/components/presentation/content";
 import {
-  StartLights,
   Telemetry,
   TrackComparison,
 } from "@/components/presentation/visuals";
@@ -82,6 +81,7 @@ function Index() {
   };
 
   useEffect(() => {
+    const reading = document.querySelector("main");
     const revealObserver = new IntersectionObserver(
       (entries) =>
         entries.forEach((entry) => {
@@ -97,7 +97,7 @@ function Index() {
       let current = 0;
       sections.forEach((id, index) => {
         const element = document.getElementById(id);
-        if (element && element.getBoundingClientRect().top < window.innerHeight * 0.42)
+        if (element && element.getBoundingClientRect().top < (reading?.getBoundingClientRect().top ?? 0) + (reading?.clientHeight ?? window.innerHeight) * 0.42)
           current = index;
       });
       activeRef.current = current;
@@ -118,13 +118,13 @@ function Index() {
       updateActive();
       requestAnimationFrame(depth);
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    reading?.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", depth);
     updateActive();
     depth();
     return () => {
       revealObserver.disconnect();
-      window.removeEventListener("scroll", onScroll);
+      reading?.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", depth);
     };
   }, []);
@@ -186,7 +186,6 @@ function Index() {
       }}
     >
       <Scene3D />
-      <StartLights />
       <header className="site-header">
         <div className="page-shell header-inner">
           <a href="#overview" className="wordmark" aria-label="RV na Fórmula 1, introdução">
@@ -249,6 +248,7 @@ function Index() {
                 </span>
               </div>
             </div>
+            <div className="hero-specs"><Telemetry /></div>
           </div>
           <div className="hero-baseline">
             <span className="mono">DESENVOLVIDO NO VIRTUAL. COMPROVADO NA PISTA.</span>
@@ -258,9 +258,6 @@ function Index() {
             </a>
           </div>
         </section>
-        <div className="page-shell">
-          <Telemetry />
-        </div>
         <section id="applications" className="carbon-section" aria-label="Principais aplicações da RV">
           <div className="page-shell">
             <div className="section-kicker mono">
@@ -446,7 +443,6 @@ function Index() {
             ))}
           </div>
         </section>
-      </main>
       <footer className="page-shell">
         <div className="footer-panel">
           <div className="footer-main">
@@ -472,6 +468,7 @@ function Index() {
           </div>
         </div>
       </footer>
+      </main>
       <nav className="section-progress" aria-label="Progresso da apresentação">
         {sections.map((id, index) => (
           <a
@@ -489,7 +486,7 @@ function Index() {
           if (!open) setSelected(null);
         }}
       >
-        <DialogContent className="detail-dialog">
+        <DialogContent className="detail-dialog" overlayClassName="studio-dialog-overlay">
           {selectedPillar && (
             <>
               <DialogHeader>

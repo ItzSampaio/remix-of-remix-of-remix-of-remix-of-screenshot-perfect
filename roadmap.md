@@ -7,3 +7,8 @@
 
 - [x] Apply the uploaded presentation’s theme and technical content while retaining the scrolling design.
 - [x] Refine the existing car’s studio rendering and verify desktop/mobile presentation.
+
+- [x] Restore the pre-change brand styling and frame a centered, pinned car with side information.
+- [x] Verify scrolling, details, and unobstructed car visibility on desktop and mobile.
+
+- [x] Compare the centered-car layout with the confirmed HTML reference.

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { ContactShadows, Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import formulaCar from "@/assets/models/formula-car.glb.asset.json";
+import { carCameraDistance } from "./framing";
 
 type StudioPalette = { flow: string; racing: string; fog: string; light: string; fill: string; ground: string; grid: string; gridMinor: string };
 
@@ -11,10 +12,10 @@ type StudioPalette = { flow: string; racing: string; fog: string; light: string;
 const KEYS: { at: number; pos: [number, number, number]; look: [number, number, number] }[] = [
   { at: 0.0, pos: [7, 3.2, 9], look: [0, 0.6, 0] }, // wide establishing shot
   { at: 0.2, pos: [6, 2.6, 7.5], look: [0, 0.6, 0] },
-  { at: 0.4, pos: [-4.2, 1.9, 0.6], look: [2.5, 0.5, 0] }, // chase cam over the halo
+  { at: 0.4, pos: [-7, 3.2, 8], look: [0, 0.6, 0] },
   { at: 0.6, pos: [0.4, 1.1, 7], look: [0, 0.5, 0] }, // side view, airflow
-  { at: 0.8, pos: [0.2, 13, 0.6], look: [0, 0, 0] }, // top-down tactical
-  { at: 1.0, pos: [4.6, 0.55, -2.4], look: [1.4, 0.35, 0] }, // low front-wing sweep
+  { at: 0.8, pos: [0.2, 13, 3], look: [0, 0.6, 0] },
+  { at: 1.0, pos: [7, 3, -8], look: [0, 0.6, 0] },
 ];
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -124,14 +125,13 @@ function Rig({ progress, reduced }: { progress: React.MutableRefObject<number>; 
   const car = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
-    target.p += (progress.current - target.p) * (1 - Math.exp(-4 * dt));
+    target.p += (progress.current - target.p) * (reduced ? 1 : 1 - Math.exp(-4 * dt));
     sample(target.p, target.pos, target.look);
-    target.pos.multiplyScalar(size.width < 760 ? 1.7 : 1.08);
+    target.pos.sub(target.look).normalize().multiplyScalar(carCameraDistance(size.width / size.height)).add(target.look);
     if (camera instanceof THREE.PerspectiveCamera) {
-      const opening = Math.max(0, 1 - target.p / 0.12);
-      camera.setViewOffset(size.width, size.height, size.width < 760 ? 0 : size.width * 0.25 * opening, size.width < 760 ? -size.height * 0.17 * opening : 0, size.width, size.height);
+      camera.clearViewOffset();
     }
-    camera.position.lerp(target.pos, reduced ? 1 : 1 - Math.exp(-5 * dt));
+    camera.position.copy(target.pos);
     target.cur.lerp(target.look, reduced ? 1 : 1 - Math.exp(-5 * dt));
     camera.lookAt(target.cur);
     if (car.current) car.current.rotation.y = Math.sin(target.p * Math.PI * 2) * 0.35;
@@ -158,21 +158,24 @@ export function Scene3D() {
     updateMotion();
     motion.addEventListener("change", updateMotion);
     const onScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      progress.current = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      const reading = document.querySelector("main");
+      if (!reading) return;
+      const max = reading.scrollHeight - reading.clientHeight;
+      progress.current = max > 0 ? Math.min(1, Math.max(0, reading.scrollTop / max)) : 0;
     };
+    const reading = document.querySelector("main");
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    reading?.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      reading?.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       motion.removeEventListener("change", updateMotion);
     };
   }, []);
-  if (!palette) return <div className="scene-bg fixed inset-0 -z-10 pointer-events-none" aria-hidden="true" />;
+  if (!palette) return <div className="scene-bg" aria-hidden="true" />;
   return (
-    <div className="scene-bg fixed inset-0 -z-10 pointer-events-none" aria-hidden="true">
+    <div className="scene-bg" aria-hidden="true">
       <Canvas
         dpr={[1, 1.5]}
         shadows
@@ -189,11 +192,6 @@ export function Scene3D() {
           <Lightformer intensity={1.5} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[14, 2, 1]} />
           <Lightformer intensity={1} color={palette.fill} position={[0, 1, 8]} scale={[10, 2, 1]} />
         </Environment>
-        <mesh rotation-x={-Math.PI / 2} receiveShadow>
-          <circleGeometry args={[40, 64]} />
-          <meshStandardMaterial color={palette.ground} roughness={0.85} />
-        </mesh>
-        <gridHelper args={[60, 60, palette.grid, palette.gridMinor]} position-y={0.002} />
         <ContactShadows position={[0, 0.005, 0]} opacity={0.55} scale={14} blur={2.4} far={3} />
         <Rig progress={progress} reduced={reduced} />
         <Airflow progress={progress} palette={palette} reduced={reduced} />
