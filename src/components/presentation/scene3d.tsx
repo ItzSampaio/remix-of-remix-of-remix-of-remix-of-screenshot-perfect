@@ -41,10 +41,50 @@ function Car() {
   useMemo(() => {
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.isMesh) {
-        m.castShadow = true;
-        m.receiveShadow = true;
-      }
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      const materials = Array.isArray(m.material) ? m.material : [m.material];
+      materials.forEach((material) => {
+        if (!(material instanceof THREE.MeshStandardMaterial)) return;
+        const name = material.name;
+        material.envMapIntensity = 1.25;
+        if (name.startsWith("paint") || name === "helmet_body") {
+          const paint = material as THREE.MeshPhysicalMaterial;
+          paint.metalness = 0.28;
+          paint.roughness = 0.19;
+          paint.clearcoat = 1;
+          paint.clearcoatRoughness = 0.07;
+          paint.envMapIntensity = 1.7;
+        } else if (name === "tire") {
+          material.color.set("#111316");
+          material.roughness = 0.86;
+          material.metalness = 0;
+          material.normalScale.setScalar(0.45);
+          material.envMapIntensity = 0.55;
+        } else if (name === "rim" || name === "wheel_nut") {
+          material.color.set(name === "rim" ? "#353a40" : "#a5a9ad");
+          material.metalness = 0.9;
+          material.roughness = 0.26;
+          material.envMapIntensity = 1.6;
+        } else if (name.includes("titanium") || name.includes("exhaust")) {
+          material.metalness = 0.88;
+          material.roughness = 0.3;
+          material.envMapIntensity = 1.5;
+        } else if (name.includes("carbon") || name === "wheel_cover") {
+          const carbon = material as THREE.MeshPhysicalMaterial;
+          carbon.metalness = 0.22;
+          carbon.roughness = 0.32;
+          carbon.clearcoat = 0.45;
+          carbon.clearcoatRoughness = 0.18;
+          carbon.envMapIntensity = 1.35;
+        } else if (name.includes("visor") || name.includes("mirror")) {
+          material.metalness = 0.85;
+          material.roughness = 0.08;
+          material.envMapIntensity = 1.8;
+        }
+        material.needsUpdate = true;
+      });
     });
   }, [scene]);
   const fit = useMemo(() => {
@@ -181,18 +221,22 @@ export function Scene3D() {
         shadows
         camera={{ fov: 42, position: [7, 3.2, 9] }}
         gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
+        onCreated={({ gl }) => {
+          gl.toneMappingExposure = 1.05;
+        }}
       >
         <fog attach="fog" args={[palette.fog, 14, 40]} />
-        <hemisphereLight args={[palette.light, palette.fill, 1.15]} />
-        <directionalLight position={[6, 10, 4]} intensity={2.2} castShadow shadow-mapSize={[1024, 1024]} />
-        <directionalLight color={palette.flow} position={[-6, 3, -4]} intensity={0.55} />
+        <hemisphereLight args={[palette.light, palette.fill, 0.85]} />
+        <directionalLight position={[6, 10, 4]} intensity={2.8} castShadow shadow-mapSize={[2048, 2048]} />
+        <directionalLight color={palette.light} position={[-5, 4, 6]} intensity={1.1} />
+        <directionalLight color={palette.flow} position={[-6, 3, -4]} intensity={0.35} />
         <Environment resolution={256}>
-          <Lightformer intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 4, 1]} />
-          <Lightformer intensity={1.5} position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[14, 2, 1]} />
-          <Lightformer intensity={1.5} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[14, 2, 1]} />
-          <Lightformer intensity={1} color={palette.fill} position={[0, 1, 8]} scale={[10, 2, 1]} />
+          <Lightformer intensity={4} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 4, 1]} />
+          <Lightformer intensity={2.2} position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[14, 2, 1]} />
+          <Lightformer intensity={2} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[14, 2, 1]} />
+          <Lightformer intensity={1.4} color={palette.fill} position={[0, 1, 8]} scale={[10, 2, 1]} />
         </Environment>
-        <ContactShadows position={[0, 0.005, 0]} opacity={0.55} scale={14} blur={2.4} far={3} />
+        <ContactShadows position={[0, 0.005, 0]} opacity={0.7} scale={14} blur={1.8} far={3} />
         <Rig progress={progress} reduced={reduced} />
         <Airflow progress={progress} palette={palette} reduced={reduced} />
       </Canvas>

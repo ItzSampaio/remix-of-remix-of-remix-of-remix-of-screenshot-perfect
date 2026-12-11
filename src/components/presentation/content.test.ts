@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjacentSection, metrics } from "./content";
+import { adjacentSection, metrics, presentationKeyDirection } from "./content";
 
 describe("requested telemetry", () => {
   it("uses 200+ car sensors", () => expect(metrics[0]).toMatchObject({ value: 200, suffix: "+" }));
@@ -15,4 +15,10 @@ describe("classroom navigation", () => {
   it("moves up one section", () => expect(adjacentSection(2, -1)).toBe(1));
   it("stays at the beginning", () => expect(adjacentSection(0, -1)).toBe(0));
   it("stays at the end", () => expect(adjacentSection(4, 1)).toBe(4));
+});
+describe("presenter keyboard navigation", () => {
+  it("advances with the right arrow", () => expect(presentationKeyDirection("ArrowRight")).toBe(1));
+  it("advances with the space bar", () => expect(presentationKeyDirection(" ")).toBe(1));
+  it("goes back with the left arrow", () => expect(presentationKeyDirection("ArrowLeft")).toBe(-1));
+  it("ignores unrelated keys", () => expect(presentationKeyDirection("a")).toBe(0));
 });

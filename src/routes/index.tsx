@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   ArrowUpRight,
   Plus,
@@ -23,7 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { adjacentSection, analysis, briefing, conclusion, pillars, sections } from "@/components/presentation/content";
+import { adjacentSection, analysis, briefing, conclusion, pillars, presentationKeyDirection, sections } from "@/components/presentation/content";
 import {
   Telemetry,
   TrackComparison,
@@ -137,9 +139,10 @@ function Index() {
           event.target.closest("input, textarea, select, [contenteditable=true], [role=dialog]"))
       )
         return;
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const direction = presentationKeyDirection(event.key);
+      if (direction !== 0) {
         event.preventDefault();
-        jump(adjacentSection(activeRef.current, event.key === "ArrowDown" ? 1 : -1));
+        jump(adjacentSection(activeRef.current, direction));
       }
     };
     const fullscreen = () => setPresenting(Boolean(document.fullscreenElement));
@@ -208,13 +211,44 @@ function Index() {
               </a>
             ))}
           </nav>
+          <div className="presenter-controls" aria-label="Controlos da apresentação">
+            <span className="presenter-section mono" aria-live="polite">
+              {String(active + 1).padStart(2, "0")} / {String(sections.length).padStart(2, "0")} · {navLabels[active]}
+            </span>
+            <span className="presenter-hint mono">CLIQUE PARA AVANÇAR</span>
+            <Button
+              variant="telemetry"
+              size="icon"
+              onClick={() => jump(adjacentSection(activeRef.current, -1))}
+              disabled={active === 0}
+              aria-label="Secção anterior"
+            >
+              <ArrowLeft />
+            </Button>
+            <Button
+              variant="telemetry"
+              size="icon"
+              onClick={() => jump(adjacentSection(activeRef.current, 1))}
+              disabled={active === sections.length - 1}
+              aria-label="Secção seguinte"
+            >
+              <ArrowRight />
+            </Button>
+          </div>
           <Button variant="telemetry" className="header-present" onClick={togglePresentation}>
             {presenting ? <Minimize /> : <Maximize />}
             {presenting ? "Sair da apresentação" : "Apresentar"}
           </Button>
         </div>
       </header>
-      <main>
+      <main
+        onClick={(event) => {
+          if (!presenting || window.getSelection()?.toString()) return;
+          const target = event.target as HTMLElement;
+          if (target.closest("a, button, input, summary, details, [role=dialog], .track-comparison")) return;
+          jump(adjacentSection(activeRef.current, 1));
+        }}
+      >
         <section id="overview" className="hero page-shell" aria-label="Introdução">
           <div className="section-kicker mono">
             <span>

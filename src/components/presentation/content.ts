@@ -97,6 +97,12 @@ export function adjacentSection(current: number, direction: number) {
   return Math.max(0, Math.min(sections.length - 1, current + direction));
 }
 
+export function presentationKeyDirection(key: string) {
+  if (key === "ArrowDown" || key === "ArrowRight" || key === "PageDown" || key === " ") return 1;
+  if (key === "ArrowUp" || key === "ArrowLeft" || key === "PageUp") return -1;
+  return 0;
+}
+
 export const briefing = [
   {
     "number": "01",

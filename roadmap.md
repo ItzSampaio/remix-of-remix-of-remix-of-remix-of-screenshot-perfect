@@ -12,3 +12,7 @@
 - [x] Verify scrolling, details, and unobstructed car visibility on desktop and mobile.
 
 - [x] Compare the centered-car layout with the confirmed HTML reference.
+
+- [x] Refine the current car's paint, tyres, metal, and studio lighting.
+- [x] Polish full-screen presenting with larger type, click-to-advance sections, and compact controls.
+- [x] Verify the upgraded car and presenter flow on desktop and mobile.

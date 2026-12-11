@@ -1651,3 +1651,44 @@ footer.page-shell { padding-block: 30px; }
   .pillar-card:nth-child(n) { min-height: 240px; }
 }
 @media (prefers-reduced-motion: reduce) { main { scroll-behavior: auto; } }
+
+/* Full-screen classroom controls stay in the header, clear of the car. */
+.presenter-controls { display: none; }
+.presentation-active .wordmark,
+.presentation-active .header-nav,
+.presentation-active .section-progress { display: none; }
+.presentation-active .header-inner { justify-content: space-between; }
+.presentation-active .presenter-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  margin-right: 22px;
+}
+.presenter-section { min-width: 190px; text-align: right; }
+.presenter-hint { color: var(--muted-foreground); margin-right: 8px; }
+.presenter-controls button { border-radius: 50%; }
+.presentation-active main { cursor: pointer; }
+.presentation-active main a,
+.presentation-active main button,
+.presentation-active main summary,
+.presentation-active main .track-comparison { cursor: auto; }
+@media (min-width: 1101px) {
+  .presentation-active .hero-copy h1 { font-size: clamp(60px, 4.5vw, 76px); }
+  .presentation-active .section-heading h2 { font-size: clamp(44px, 3.2vw, 52px); }
+  .presentation-active .hero-copy > p,
+  .presentation-active .section-heading > p,
+  .presentation-active .pillar-card p,
+  .presentation-active .briefing-body p,
+  .presentation-active .analysis-row,
+  .presentation-active .conclusion p { font-size: 15px; }
+  .presentation-active .pillar-card h3 { font-size: 22px; }
+  .presentation-active .briefing-head strong { font-size: 25px; }
+  .presentation-active .briefing-head span { font-size: 13px; }
+}
+@media (max-width: 760px) {
+  .presenter-hint { display: none; }
+  .presentation-active .presenter-controls { gap: 6px; margin-right: 8px; }
+  .presenter-section { min-width: 0; font-size: 8px; }
+  .presentation-active .header-present { font-size: 0; width: 36px; padding: 0; }
+}
