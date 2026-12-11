@@ -16,3 +16,7 @@
 - [x] Refine the current car's paint, tyres, metal, and studio lighting.
 - [x] Polish full-screen presenting with larger type, click-to-advance sections, and compact controls.
 - [x] Verify the upgraded car and presenter flow on desktop and mobile.
+
+- [ ] Add one section-driven scroll controller and reversible pit-stop/headset choreography.
+- [ ] Add crew, scan labels, cinematic effects, mobile quality, and skip-animation controls without changing existing copy or branding.
+- [ ] Verify forward/reverse scrolling, reduced motion, desktop/mobile framing, and document replacement nodes.
