@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -16,6 +16,7 @@ import {
   Users,
   Wind,
   Zap,
+  SkipForward,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,7 +35,8 @@ import {
   presentationKeyDirection,
   sections,
 } from "@/components/presentation/content";
-import { Telemetry, TrackComparison } from "@/components/presentation/visuals";
+import { StartLights, Telemetry, TrackComparison } from "@/components/presentation/visuals";
+import { useSectionAnimation } from "@/components/presentation/useSectionAnimation";
 import { Scene3D } from "@/components/presentation/scene3d";
 
 export const Route = createFileRoute("/")({
@@ -64,6 +66,20 @@ const navLabels = ["Introdução", "Aplicações", "Gémeo digital", "Em detalhe
 const pillarIcons = [Gauge, Wind, Users, ShieldCheck];
 
 function Index() {
+  const [skipAnimations, setSkipAnimations] = useState(false);
+  const [preferredReduced, setPreferredReduced] = useState(false);
+  const [introReady, setIntroReady] = useState(false);
+  const [contingency, setContingency] = useState(false);
+  const reduced = skipAnimations || preferredReduced;
+  const story = useSectionAnimation(reduced);
+  const completeIntro = useCallback(() => setIntroReady(true), []);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setPreferredReduced(media.matches);
+    update(); media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => { story.current.contingency = contingency; }, [contingency, story]);
   const [active, setActive] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [presenting, setPresenting] = useState(false);
@@ -77,7 +93,7 @@ function Index() {
     activeRef.current = index;
     setActive(index);
     document.getElementById(id)?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      behavior: reduced
         ? "instant"
         : "smooth",
       block: "start",
@@ -160,7 +176,7 @@ function Index() {
       window.removeEventListener("keydown", keyboard);
       document.removeEventListener("fullscreenchange", fullscreen);
     };
-  }, [selected]);
+  }, [selected, reduced]);
 
   const togglePresentation = async () => {
     try {
@@ -174,6 +190,7 @@ function Index() {
   return (
     <div
       className={presenting ? "presentation-active" : ""}
+      data-skip-motion={reduced}
       onTouchStart={(event) => {
         const touch = event.touches[0];
         if (
@@ -196,7 +213,7 @@ function Index() {
           jump(adjacentSection(activeRef.current, touch.clientX < start.x ? 1 : -1));
       }}
     >
-      <Scene3D />
+      <Scene3D story={story} reduced={reduced} />
       <header className="site-header">
         <div className="page-shell header-inner">
           <a href="#overview" className="wordmark" aria-label="RV na Fórmula 1, introdução">
@@ -244,6 +261,10 @@ function Index() {
               <ArrowRight />
             </Button>
           </div>
+          <Button variant="telemetry" className="skip-animations" aria-pressed={reduced}
+            onClick={() => setSkipAnimations(value => !value)} disabled={preferredReduced}>
+            <SkipForward />Saltar animações
+          </Button>
           <Button variant="telemetry" className="header-present" onClick={togglePresentation}>
             {presenting ? <Minimize /> : <Maximize />}
             {presenting ? "Sair da apresentação" : "Apresentar"}
@@ -275,7 +296,8 @@ function Index() {
                 <Zap />
                 REALIDADE VIRTUAL · FÓRMULA 1
               </div>
-              <h1>
+              {!introReady && <StartLights reduced={reduced} onComplete={completeIntro} />}
+              <h1 data-intro-ready={introReady || reduced}>
                 <span>ALÉM DO</span>
                 <span className="outline-title">COCKPIT</span>
               </h1>
@@ -296,7 +318,7 @@ function Index() {
               </div>
             </div>
             <div className="hero-specs">
-              <Telemetry />
+              <Telemetry enabled={introReady || reduced} reduced={reduced} />
             </div>
           </div>
           <div className="hero-baseline">
@@ -336,6 +358,7 @@ function Index() {
                 const Icon = pillarIcons[index] ?? Box;
                 return (
                   <Button
+                    id={index === 2 ? "pit-stop-card" : undefined}
                     key={pillar.number}
                     variant="telemetry"
                     className="pillar-card"
@@ -564,6 +587,8 @@ function Index() {
                   <p key={detail}>{detail}</p>
                 ))}
               </div>
+              {selected === 2 && <Button variant="telemetry" aria-pressed={contingency}
+                onClick={() => setContingency(value => !value)}>Contingência</Button>}
               <div className="dialog-takeaway">{selectedPillar.takeaway}</div>
             </>
           )}

@@ -4,28 +4,22 @@ import { Button } from "@/components/ui/button";
 import simulator from "@/assets/f1-simulator.png.asset.json";
 import track from "@/assets/f1-track.png.asset.json";
 import digital from "@/assets/f1-digital.png.asset.json";
+import gsap from "gsap";
 import { metrics } from "./content";
 
-export function StartLights() {
-  const [visible, setVisible] = useState(true);
+export function StartLights({ reduced, onComplete }: { reduced: boolean; onComplete: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setVisible(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setVisible(false), 1500);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return visible ? (
-    <div className="start-lights" aria-label="Sequência de partida da Fórmula 1">
-      <div className="gantry">
-        {[0, 1, 2, 3, 4].map((light) => (
-          <span key={light} className={`start-light light-${light}`} />
-        ))}
-      </div>
-      <span className="mono">A INICIAR O SISTEMA</span>
-    </div>
-  ) : null;
+    if (reduced || !window.matchMedia("(min-width: 1280px)").matches) { onComplete(); return; }
+    const lights = ref.current?.querySelectorAll(".start-light");
+    if (!lights) return;
+    const tl = gsap.timeline({ onComplete });
+    lights.forEach((light, index) => tl.set(light, { attr: { "data-off": "true" } }, 0.45 + index * 0.2));
+    return () => { tl.kill(); };
+  }, [reduced, onComplete]);
+  return <div className="intro-start-lights" ref={ref} aria-label="Sequência de partida da Fórmula 1">
+    <div className="gantry">{[0, 1, 2, 3, 4].map(light => <span key={light} className="start-light" />)}</div>
+  </div>;
 }
 
 export function SimulatorVisual() {
@@ -108,10 +102,12 @@ export function SimulatorVisual() {
   );
 }
 
-export function Telemetry() {
+export function Telemetry({ enabled = true, reduced = false }: { enabled?: boolean; reduced?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
   useEffect(() => {
+    if (!enabled) return;
+    if (reduced) { setProgress(1); return; }
     let frame = 0;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -136,7 +132,7 @@ export function Telemetry() {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [enabled, reduced]);
   return (
     <div className="telemetry-strip" ref={ref}>
       {metrics.map((metric) => (

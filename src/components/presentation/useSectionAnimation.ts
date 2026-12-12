@@ -1,12 +1,16 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { createHeadsetPose, createPitPose, sectionCoordinate, storySections } from "./story";
+import { createHeadsetPose, createPitPose, sectionCoordinate, storySections, pitScrollProgress } from "./story";
 import { headsetTimeline, pitTimeline } from "./story-timelines";
 export function useSectionAnimation(reduced: boolean) {
   const state = useRef({
     target: 0,
     progress: 0,
+    pitTarget: 0,
+    pitProgress: 0,
+    contingency: false,
+    activePit: false,
     pit: createPitPose(),
     headset: createHeadsetPose(),
     reduced,
@@ -38,6 +42,18 @@ export function useSectionAnimation(reduced: boolean) {
         ),
       );
       current.target = sectionCoordinate(reading.scrollTop, anchors);
+      const offset = (element: HTMLElement) => {
+        let top = 0;
+        let node: HTMLElement | null = element;
+        while (node && node !== reading) { top += node.offsetTop; node = node.offsetParent as HTMLElement | null; }
+        return top;
+      };
+      const card = document.getElementById("pit-stop-card");
+      const next = document.getElementById("digital-twin");
+      if (card && next) {
+        current.pitTarget = pitScrollProgress(reading.scrollTop, offset(card), offset(next), reading.clientHeight);
+        current.activePit = current.pitTarget > 0 && reading.scrollTop < offset(next);
+      }
     };
     const trigger = ScrollTrigger.create({
       scroller: reading,
@@ -64,6 +80,10 @@ export function useSectionAnimation(reduced: boolean) {
             return {
               progress: current.progress,
               target: current.target,
+              pitProgress: current.pitProgress,
+              pitTarget: current.pitTarget,
+              contingency: current.contingency,
+              activePit: current.activePit,
               pit: { ...current.pit },
               headset: { ...current.headset },
               reduced: current.reduced,

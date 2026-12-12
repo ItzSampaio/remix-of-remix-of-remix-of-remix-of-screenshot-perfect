@@ -1701,3 +1701,24 @@ summary:focus-visible,
   outline: 2px solid var(--scene-racing, #e10600);
   outline-offset: 3px;
 }
+
+/* Desktop-only choreography; the existing mobile presentation is unchanged. */
+@media (min-width: 1280px) {
+  .header-inner { gap: 14px; }
+  .header-nav { gap: 18px; }
+  .skip-animations { flex-shrink: 0; font-size: 11px; padding-inline: 12px; }
+  .intro-start-lights { height: 38px; margin-bottom: 16px; }
+  .intro-start-lights .gantry { padding: 0; border: 0; gap: 10px; }
+  .intro-start-lights .start-light { width: 24px; height: 24px; animation: none; background: var(--destructive); box-shadow: 0 0 12px var(--destructive); }
+  .intro-start-lights .start-light[data-off="true"] { background: var(--secondary); box-shadow: none; }
+  h1[data-intro-ready="false"] { opacity: 0; }
+  h1[data-intro-ready="true"] { opacity: 1; transition: opacity 0.4s; }
+  [data-skip-motion="true"] main { scroll-behavior: auto; }
+  [data-skip-motion="true"] .reveal { opacity: 1; transform: none; transition: none; }
+  [data-skip-motion="true"] * { animation: none !important; transition: none !important; }
+  .pit-hud { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; z-index: 1; font-size: 24px; color: var(--foreground); }
+  .pit-hud[hidden] { display: none; }
+  .pit-signal { width: 12px; height: 12px; border-radius: 50%; background: var(--primary); }
+  .pit-hud[data-red="true"] .pit-signal { background: var(--destructive); }
+}
+@media (max-width: 1279px) { .skip-animations, .intro-start-lights, .pit-hud { display: none; } }

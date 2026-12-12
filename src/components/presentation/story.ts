@@ -7,14 +7,12 @@ export const storySections = [
   { id: "next-lap", animation: "real-world", cameraPos: [6, 3, 8] },
   { id: "finale", animation: "launch", cameraPos: [7, 3, -8] },
 ] as const;
-export const PIT_DURATION = 2.8;
+export const PIT_DURATION = 2.0;
 export const CREW_ROLES = [
   "wheel_FL",
   "wheel_FR",
   "wheel_RL",
   "wheel_RR",
-  "front_jack",
-  "rear_jack",
 ] as const;
 export const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 export const easeStory = (n: number) => {
@@ -42,7 +40,7 @@ export function storyPhases(progress: number, reduced = false) {
 }
 export function createPitPose() {
   return {
-    x: -4.8,
+    x: -1.5,
     lift: 0,
     dip: 0,
     wheelOut: 0,
@@ -56,4 +54,17 @@ export function createPitPose() {
 }
 export function createHeadsetPose() {
   return { lift: 0, away: 0, glow: 1, zoom: 0, warm: 0 };
+}
+
+export const CONTINGENCY_DURATION = 4.5;
+export const PIT_TIMELINE_DURATION = 3.2;
+export function pitReadout(progress: number, contingency = false) {
+  const service = clamp01((progress * PIT_TIMELINE_DURATION - 0.6) / PIT_DURATION);
+  return { time: service * (contingency ? CONTINGENCY_DURATION : PIT_DURATION),
+    red: contingency && service > 0 && service < 0.86,
+    stuck: contingency && service < 0.78 };
+}
+export function pitScrollProgress(scroll: number, cardTop: number, nextTop: number, height: number) {
+  const start = cardTop - height * 0.7;
+  return clamp01((scroll - start) / Math.max(height * 0.65, nextTop - height * 0.2 - start));
 }

@@ -40,3 +40,6 @@ use the editor.
 - Read 3D studio color roles from global CSS after mounting, and mark scene readiness only after the model draws; this keeps the canvas theme aligned and visual checks meaningful.
 - Reserve a fixed center studio and two side columns on desktop, with a separate top studio above the scrolling reading area on mobile; this prevents content and dialogs from covering the car.
 - Drive section navigation and camera progress from the main reading area's scroll position, and fit the camera to the studio aspect ratio; this preserves full-car framing at every scroll position.
+
+- Use the shared section-animation ref and paused GSAP timeline for desktop pit-stop choreography; one scene stepper applies scroll progress before wheels and crew read poses, so reverse scrolling restores the same state.
+- The dev-only window.__story.state exposes progress, pitTarget, pitProgress, contingency, and pit/headset poses; use it with main.scrollTop and data-scene-ready for repeatable browser checks.
