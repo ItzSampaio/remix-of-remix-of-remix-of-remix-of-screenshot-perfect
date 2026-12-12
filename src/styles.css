@@ -1692,3 +1692,12 @@ footer.page-shell { padding-block: 30px; }
   .presenter-section { min-width: 0; font-size: 8px; }
   .presentation-active .header-present { font-size: 0; width: 36px; padding: 0; }
 }
+
+/* Acessibilidade: foco visível para navegação por teclado */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--scene-racing, #e10600);
+  outline-offset: 3px;
+}

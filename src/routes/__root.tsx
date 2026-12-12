@@ -88,7 +88,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "A realidade virtual no encontro entre a engenharia da Fórmula 1 e o desempenho humano.",
       },
       { property: "og:title", content: "Além do Cockpit — RV na Fórmula 1" },
-      { property: "og:description", content: "Explore o mundo virtual por trás da Fórmula 1 moderna." },
+      {
+        property: "og:description",
+        content: "Explore o mundo virtual por trás da Fórmula 1 moderna.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

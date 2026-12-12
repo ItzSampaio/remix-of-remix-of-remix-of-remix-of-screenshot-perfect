@@ -25,11 +25,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { adjacentSection, analysis, briefing, conclusion, pillars, presentationKeyDirection, sections } from "@/components/presentation/content";
 import {
-  Telemetry,
-  TrackComparison,
-} from "@/components/presentation/visuals";
+  adjacentSection,
+  analysis,
+  briefing,
+  conclusion,
+  pillars,
+  presentationKeyDirection,
+  sections,
+} from "@/components/presentation/content";
+import { Telemetry, TrackComparison } from "@/components/presentation/visuals";
 import { Scene3D } from "@/components/presentation/scene3d";
 
 export const Route = createFileRoute("/")({
@@ -71,14 +76,12 @@ function Index() {
     if (!id) return;
     activeRef.current = index;
     setActive(index);
-    document
-      .getElementById(id)
-      ?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "instant"
-          : "smooth",
-        block: "start",
-      });
+    document.getElementById(id)?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+      block: "start",
+    });
     window.history.replaceState(null, "", `#${id}`);
   };
 
@@ -99,7 +102,12 @@ function Index() {
       let current = 0;
       sections.forEach((id, index) => {
         const element = document.getElementById(id);
-        if (element && element.getBoundingClientRect().top < (reading?.getBoundingClientRect().top ?? 0) + (reading?.clientHeight ?? window.innerHeight) * 0.42)
+        if (
+          element &&
+          element.getBoundingClientRect().top <
+            (reading?.getBoundingClientRect().top ?? 0) +
+              (reading?.clientHeight ?? window.innerHeight) * 0.42
+        )
           current = index;
       });
       activeRef.current = current;
@@ -213,7 +221,8 @@ function Index() {
           </nav>
           <div className="presenter-controls" aria-label="Controlos da apresentação">
             <span className="presenter-section mono" aria-live="polite">
-              {String(active + 1).padStart(2, "0")} / {String(sections.length).padStart(2, "0")} · {navLabels[active]}
+              {String(active + 1).padStart(2, "0")} / {String(sections.length).padStart(2, "0")} ·{" "}
+              {navLabels[active]}
             </span>
             <span className="presenter-hint mono">CLIQUE PARA AVANÇAR</span>
             <Button
@@ -245,7 +254,10 @@ function Index() {
         onClick={(event) => {
           if (!presenting || window.getSelection()?.toString()) return;
           const target = event.target as HTMLElement;
-          if (target.closest("a, button, input, summary, details, [role=dialog], .track-comparison")) return;
+          if (
+            target.closest("a, button, input, summary, details, [role=dialog], .track-comparison")
+          )
+            return;
           jump(adjacentSection(activeRef.current, 1));
         }}
       >
@@ -268,7 +280,8 @@ function Index() {
                 <span className="outline-title">COCKPIT</span>
               </h1>
               <p>
-                A Realidade Virtual na Fórmula 1. Restrições da FIA e teto orçamental levam a engenharia para o ambiente digital — antes da fabricação física.
+                A Realidade Virtual na Fórmula 1. Restrições da FIA e teto orçamental levam a
+                engenharia para o ambiente digital — antes da fabricação física.
               </p>
               <div className="hero-actions">
                 <Button variant="racing" onClick={() => jump(1)}>
@@ -282,7 +295,9 @@ function Index() {
                 </span>
               </div>
             </div>
-            <div className="hero-specs"><Telemetry /></div>
+            <div className="hero-specs">
+              <Telemetry />
+            </div>
           </div>
           <div className="hero-baseline">
             <span className="mono">DESENVOLVIDO NO VIRTUAL. COMPROVADO NA PISTA.</span>
@@ -292,7 +307,11 @@ function Index() {
             </a>
           </div>
         </section>
-        <section id="applications" className="carbon-section" aria-label="Principais aplicações da RV">
+        <section
+          id="applications"
+          className="carbon-section"
+          aria-label="Principais aplicações da RV"
+        >
           <div className="page-shell">
             <div className="section-kicker mono">
               <span>
@@ -308,7 +327,8 @@ function Index() {
                 <em>É UMA REVOLUÇÃO.</em>
               </h2>
               <p>
-                Do piloto no simulador à análise de acidentes, a RV apoia o desenvolvimento técnico, a coordenação nas boxes e a preparação da equipa.
+                Do piloto no simulador à análise de acidentes, a RV apoia o desenvolvimento técnico,
+                a coordenação nas boxes e a preparação da equipa.
               </p>
             </div>
             <div className="pillar-grid reveal">
@@ -340,9 +360,7 @@ function Index() {
               })}
             </div>
             <div className="section-footnote">
-              <span className="mono">
-                O MUNDO VIRTUAL NÃO SUBSTITUI O REAL. TORNA-O MELHOR.
-              </span>
+              <span className="mono">O MUNDO VIRTUAL NÃO SUBSTITUI O REAL. TORNA-O MELHOR.</span>
               <Layers3 />
             </div>
           </div>
@@ -379,8 +397,8 @@ function Index() {
               <div>
                 <h3>A referência física</h3>
                 <p>
-                  Aderência, clima e forças reais. Uma validação essencial, limitada pelos regulamentos
-                  de testes e pela disponibilidade dos circuitos.
+                  Aderência, clima e forças reais. Uma validação essencial, limitada pelos
+                  regulamentos de testes e pela disponibilidade dos circuitos.
                 </p>
               </div>
             </div>
@@ -411,9 +429,7 @@ function Index() {
                 <br />
                 <em>FÓRMULA 1.</em>
               </h2>
-              <p>
-                Contexto FIA, gémeos digitais, simuladores DIL, CFD e operações de pit stop.
-              </p>
+              <p>Contexto FIA, gémeos digitais, simuladores DIL, CFD e operações de pit stop.</p>
             </div>
             <div className="briefing-list reveal">
               {briefing.map((topic) => (
@@ -456,7 +472,11 @@ function Index() {
             </h2>
             <p>O virtual é poderoso. O real continua insubstituível.</p>
           </div>
-          <div className="analysis-table reveal" role="table" aria-label="Vantagens e limitações da RV na F1">
+          <div
+            className="analysis-table reveal"
+            role="table"
+            aria-label="Vantagens e limitações da RV na F1"
+          >
             <div className="analysis-row analysis-head mono" role="row">
               <span role="columnheader">Dimensão</span>
               <span role="columnheader">Vantagens da RV na F1</span>
@@ -465,8 +485,12 @@ function Index() {
             {analysis.map((row) => (
               <div className="analysis-row" role="row" key={row.dimension}>
                 <strong role="cell">{row.dimension}</strong>
-                <p role="cell" className="analysis-pro">{row.pro}</p>
-                <p role="cell" className="analysis-con">{row.con}</p>
+                <p role="cell" className="analysis-pro">
+                  {row.pro}
+                </p>
+                <p role="cell" className="analysis-con">
+                  {row.con}
+                </p>
               </div>
             ))}
           </div>
@@ -477,31 +501,33 @@ function Index() {
             ))}
           </div>
         </section>
-      <footer className="page-shell">
-        <div className="footer-panel">
-          <div className="footer-main">
-            <div className="footer-title">
-              A PRÓXIMA VANTAGEM
-              <br />
-              COMEÇA <span>ANTES DA PARTIDA.</span>
+        <footer className="page-shell">
+          <div className="footer-panel">
+            <div className="footer-main">
+              <div className="footer-title">
+                A PRÓXIMA VANTAGEM
+                <br />
+                COMEÇA <span>ANTES DA PARTIDA.</span>
+              </div>
+              <nav className="footer-links" aria-label="Acesso rápido às secções">
+                {sections.map((id, index) => (
+                  <a href={`#${id}`} key={id}>
+                    {navLabels[index]}
+                  </a>
+                ))}
+              </nav>
             </div>
-            <nav className="footer-links" aria-label="Acesso rápido às secções">
-              {sections.map((id, index) => (
-                <a href={`#${id}`} key={id}>
-                  {navLabels[index]}
-                </a>
-              ))}
-            </nav>
+            <div className="footer-meta">
+              <span className="mono">
+                RV / F1 — UMA EXPLORAÇÃO DA ENGENHARIA E DAS POSSIBILIDADES
+              </span>
+              <a href="#overview" className="mono">
+                VOLTAR AO INÍCIO
+                <ArrowUp />
+              </a>
+            </div>
           </div>
-          <div className="footer-meta">
-            <span className="mono">RV / F1 — UMA EXPLORAÇÃO DA ENGENHARIA E DAS POSSIBILIDADES</span>
-            <a href="#overview" className="mono">
-              VOLTAR AO INÍCIO
-              <ArrowUp />
-            </a>
-          </div>
-        </div>
-      </footer>
+        </footer>
       </main>
       <nav className="section-progress" aria-label="Progresso da apresentação">
         {sections.map((id, index) => (

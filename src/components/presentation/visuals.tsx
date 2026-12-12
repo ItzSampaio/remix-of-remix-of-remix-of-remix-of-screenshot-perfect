@@ -142,7 +142,10 @@ export function Telemetry() {
       {metrics.map((metric) => (
         <div className="metric" key={metric.label}>
           <div className="metric-value">
-            {(metric.value * progress).toLocaleString("pt-PT", { minimumFractionDigits: metric.decimals, maximumFractionDigits: metric.decimals })}
+            {(metric.value * progress).toLocaleString("pt-PT", {
+              minimumFractionDigits: metric.decimals,
+              maximumFractionDigits: metric.decimals,
+            })}
             <span>{metric.suffix}</span>
           </div>
           <div className="mono metric-label">{metric.label}</div>

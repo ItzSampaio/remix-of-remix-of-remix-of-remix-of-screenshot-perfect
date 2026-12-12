@@ -1,14 +1,24 @@
-import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { createHeadsetPose, createPitPose, sectionCoordinate, storySections } from './story';
-import { headsetTimeline, pitTimeline } from './story-timelines';
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { createHeadsetPose, createPitPose, sectionCoordinate, storySections } from "./story";
+import { headsetTimeline, pitTimeline } from "./story-timelines";
 export function useSectionAnimation(reduced: boolean) {
-  const state = useRef({ target: 0, progress: 0, pit: createPitPose(), headset: createHeadsetPose(), reduced, pitTimeline: null as gsap.core.Timeline | null, headsetTimeline: null as gsap.core.Timeline | null });
-  useEffect(() => { state.current.reduced = reduced; }, [reduced]);
+  const state = useRef({
+    target: 0,
+    progress: 0,
+    pit: createPitPose(),
+    headset: createHeadsetPose(),
+    reduced,
+    pitTimeline: null as gsap.core.Timeline | null,
+    headsetTimeline: null as gsap.core.Timeline | null,
+  });
+  useEffect(() => {
+    state.current.reduced = reduced;
+  }, [reduced]);
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
-    const reading = document.querySelector('main');
+    const reading = document.querySelector("main");
     if (!reading) return;
     const current = state.current;
     current.pitTimeline = pitTimeline(current.pit);
@@ -17,18 +27,58 @@ export function useSectionAnimation(reduced: boolean) {
       const rect = reading.getBoundingClientRect();
       const anchors = storySections.map(({ id }) => {
         const element = document.getElementById(id);
-        return element ? element.getBoundingClientRect().top - rect.top + reading.scrollTop : reading.scrollHeight;
+        return element
+          ? element.getBoundingClientRect().top - rect.top + reading.scrollTop
+          : reading.scrollHeight;
       });
-      anchors.push(Math.max(reading.scrollHeight - reading.clientHeight, (anchors.at(-1) ?? 0) + reading.clientHeight * 0.45));
+      anchors.push(
+        Math.max(
+          reading.scrollHeight - reading.clientHeight,
+          (anchors.at(-1) ?? 0) + reading.clientHeight * 0.45,
+        ),
+      );
       current.target = sectionCoordinate(reading.scrollTop, anchors);
     };
-    const trigger = ScrollTrigger.create({ scroller: reading, start: 0, end: 'max', scrub: true, onUpdate: update, onRefresh: update });
-    const resize = new ResizeObserver(() => { trigger.refresh(); update(); });
-    reading.querySelectorAll(':scope > section, :scope > footer').forEach(el => resize.observe(el));
-    reading.addEventListener('scroll', update, { passive: true });
+    const trigger = ScrollTrigger.create({
+      scroller: reading,
+      start: 0,
+      end: "max",
+      scrub: true,
+      onUpdate: update,
+      onRefresh: update,
+    });
+    const resize = new ResizeObserver(() => {
+      trigger.refresh();
+      update();
+    });
+    reading
+      .querySelectorAll(":scope > section, :scope > footer")
+      .forEach((el) => resize.observe(el));
+    reading.addEventListener("scroll", update, { passive: true });
     update();
-    if (import.meta.env.DEV) Object.defineProperty(window, '__story', { configurable: true, value: { get state() { return { progress: current.progress, target: current.target, pit: { ...current.pit }, headset: { ...current.headset }, reduced: current.reduced }; } } });
-    return () => { trigger.kill(); resize.disconnect(); reading.removeEventListener('scroll', update); current.pitTimeline?.kill(); current.headsetTimeline?.kill(); if (import.meta.env.DEV) Reflect.deleteProperty(window, '__story'); };
+    if (import.meta.env.DEV)
+      Object.defineProperty(window, "__story", {
+        configurable: true,
+        value: {
+          get state() {
+            return {
+              progress: current.progress,
+              target: current.target,
+              pit: { ...current.pit },
+              headset: { ...current.headset },
+              reduced: current.reduced,
+            };
+          },
+        },
+      });
+    return () => {
+      trigger.kill();
+      resize.disconnect();
+      reading.removeEventListener("scroll", update);
+      current.pitTimeline?.kill();
+      current.headsetTimeline?.kill();
+      if (import.meta.env.DEV) Reflect.deleteProperty(window, "__story");
+    };
   }, []);
   return state;
 }

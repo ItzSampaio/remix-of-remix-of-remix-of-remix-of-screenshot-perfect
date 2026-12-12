@@ -6,7 +6,16 @@ import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import formulaCar from "@/assets/models/formula-car.glb.asset.json";
 import { carCameraDistance } from "./framing";
 
-type StudioPalette = { flow: string; racing: string; fog: string; light: string; fill: string; ground: string; grid: string; gridMinor: string };
+type StudioPalette = {
+  flow: string;
+  racing: string;
+  fog: string;
+  light: string;
+  fill: string;
+  ground: string;
+  grid: string;
+  gridMinor: string;
+};
 
 /** Camera keyframes along scroll progress (0..1). Car points along +X. */
 const KEYS: { at: number; pos: [number, number, number]; look: [number, number, number] }[] = [
@@ -98,7 +107,9 @@ function Car() {
   useFrame(() => {
     if (ready.current) return;
     ready.current = true;
-    requestAnimationFrame(() => gl.domElement.closest(".scene-bg")?.setAttribute("data-scene-ready", ""));
+    requestAnimationFrame(() =>
+      gl.domElement.closest(".scene-bg")?.setAttribute("data-scene-ready", ""),
+    );
   });
   return (
     <group rotation={[0, fit.alongX ? 0 : Math.PI / 2, 0]}>
@@ -109,7 +120,15 @@ function Car() {
 let ktx2: KTX2Loader | undefined;
 
 /** Wind-tunnel streamlines flowing over the car along -X. */
-function Airflow({ progress, palette, reduced }: { progress: React.MutableRefObject<number>; palette: StudioPalette; reduced: boolean }) {
+function Airflow({
+  progress,
+  palette,
+  reduced,
+}: {
+  progress: React.MutableRefObject<number>;
+  palette: StudioPalette;
+  reduced: boolean;
+}) {
   const COUNT = 900;
   const ref = useRef<THREE.Points>(null);
   const { positions, colors } = useMemo(() => {
@@ -159,15 +178,33 @@ function Airflow({ progress, palette, reduced }: { progress: React.MutableRefObj
   );
 }
 
-function Rig({ progress, reduced }: { progress: React.MutableRefObject<number>; reduced: boolean }) {
+function Rig({
+  progress,
+  reduced,
+}: {
+  progress: React.MutableRefObject<number>;
+  reduced: boolean;
+}) {
   const { camera, size } = useThree();
-  const target = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), cur: new THREE.Vector3(0, 0.6, 0), p: 0 }), []);
+  const target = useMemo(
+    () => ({
+      pos: new THREE.Vector3(),
+      look: new THREE.Vector3(),
+      cur: new THREE.Vector3(0, 0.6, 0),
+      p: 0,
+    }),
+    [],
+  );
   const car = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     target.p += (progress.current - target.p) * (reduced ? 1 : 1 - Math.exp(-4 * dt));
     sample(target.p, target.pos, target.look);
-    target.pos.sub(target.look).normalize().multiplyScalar(carCameraDistance(size.width / size.height)).add(target.look);
+    target.pos
+      .sub(target.look)
+      .normalize()
+      .multiplyScalar(carCameraDistance(size.width / size.height))
+      .add(target.look);
     if (camera instanceof THREE.PerspectiveCamera) {
       camera.clearViewOffset();
     }
@@ -192,7 +229,16 @@ export function Scene3D() {
   useEffect(() => {
     const css = getComputedStyle(document.documentElement);
     const token = (name: string) => css.getPropertyValue(`--scene-${name}`).trim();
-    setPalette({ flow: token("flow"), racing: token("racing"), fog: token("fog"), light: token("light"), fill: token("fill"), ground: token("ground"), grid: token("grid"), gridMinor: token("grid-minor") });
+    setPalette({
+      flow: token("flow"),
+      racing: token("racing"),
+      fog: token("fog"),
+      light: token("light"),
+      fill: token("fill"),
+      ground: token("ground"),
+      grid: token("grid"),
+      gridMinor: token("grid-minor"),
+    });
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const updateMotion = () => setReduced(motion.matches);
     updateMotion();
@@ -227,14 +273,39 @@ export function Scene3D() {
       >
         <fog attach="fog" args={[palette.fog, 14, 40]} />
         <hemisphereLight args={[palette.light, palette.fill, 0.85]} />
-        <directionalLight position={[6, 10, 4]} intensity={2.8} castShadow shadow-mapSize={[2048, 2048]} />
+        <directionalLight
+          position={[6, 10, 4]}
+          intensity={2.8}
+          castShadow
+          shadow-mapSize={[2048, 2048]}
+        />
         <directionalLight color={palette.light} position={[-5, 4, 6]} intensity={1.1} />
         <directionalLight color={palette.flow} position={[-6, 3, -4]} intensity={0.35} />
         <Environment resolution={256}>
-          <Lightformer intensity={4} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 4, 1]} />
-          <Lightformer intensity={2.2} position={[-6, 2, 2]} rotation-y={Math.PI / 2} scale={[14, 2, 1]} />
-          <Lightformer intensity={2} position={[6, 2, -2]} rotation-y={-Math.PI / 2} scale={[14, 2, 1]} />
-          <Lightformer intensity={1.4} color={palette.fill} position={[0, 1, 8]} scale={[10, 2, 1]} />
+          <Lightformer
+            intensity={4}
+            position={[0, 6, 0]}
+            rotation-x={Math.PI / 2}
+            scale={[12, 4, 1]}
+          />
+          <Lightformer
+            intensity={2.2}
+            position={[-6, 2, 2]}
+            rotation-y={Math.PI / 2}
+            scale={[14, 2, 1]}
+          />
+          <Lightformer
+            intensity={2}
+            position={[6, 2, -2]}
+            rotation-y={-Math.PI / 2}
+            scale={[14, 2, 1]}
+          />
+          <Lightformer
+            intensity={1.4}
+            color={palette.fill}
+            position={[0, 1, 8]}
+            scale={[10, 2, 1]}
+          />
         </Environment>
         <ContactShadows position={[0, 0.005, 0]} opacity={0.7} scale={14} blur={1.8} far={3} />
         <Rig progress={progress} reduced={reduced} />
