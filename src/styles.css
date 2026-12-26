@@ -1722,3 +1722,14 @@ summary:focus-visible,
   .pit-hud[data-red="true"] .pit-signal { background: var(--destructive); }
 }
 @media (max-width: 1279px) { .skip-animations, .intro-start-lights, .pit-hud { display: none; } }
+
+/* Scroll telemetry stays wholly within the reserved, non-interactive studio. */
+.scene-bg { overflow: clip; }
+.car-telemetry { position: absolute; inset: auto 12px 68px; z-index: 1; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 18px; font-size: 10px; color: var(--muted-foreground); pointer-events: none; }
+.car-telemetry output { color: var(--foreground); font-variant-numeric: tabular-nums; display: inline-block; min-width: 3ch; }
+@media (max-width: 1279px) { .car-telemetry { display: none; } }
+@media (min-width: 1280px) {
+  .hero-copy h1, .presentation-active .hero-copy h1 { font-size: clamp(40px, 4.1vw, 58px); overflow-wrap: anywhere; }
+  .hero-copy h1 > span { display: block; max-width: 100%; }
+  .intro-start-lights { position: absolute; transform: translateY(-54px); }
+}

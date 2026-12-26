@@ -1,7 +1,13 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { createHeadsetPose, createPitPose, sectionCoordinate, storySections, pitScrollProgress } from "./story";
+import {
+  createHeadsetPose,
+  createPitPose,
+  sectionCoordinate,
+  storySections,
+  pitScrollProgress,
+} from "./story";
 import { headsetTimeline, pitTimeline } from "./story-timelines";
 export function useSectionAnimation(reduced: boolean) {
   const state = useRef({
@@ -27,9 +33,11 @@ export function useSectionAnimation(reduced: boolean) {
     const current = state.current;
     current.pitTimeline = pitTimeline(current.pit);
     current.headsetTimeline = headsetTimeline(current.headset);
+    const driver = { scroll: 0 };
     const update = () => {
       const rect = reading.getBoundingClientRect();
       const anchors = storySections.map(({ id }) => {
+        if (id === "finale") return Math.max(0, reading.scrollHeight - reading.clientHeight);
         const element = document.getElementById(id);
         return element
           ? element.getBoundingClientRect().top - rect.top + reading.scrollTop
@@ -42,27 +50,54 @@ export function useSectionAnimation(reduced: boolean) {
         ),
       );
       current.target = sectionCoordinate(reading.scrollTop, anchors);
+      const scroll = reduced
+        ? 0
+        : driver.scroll * Math.max(0, reading.scrollHeight - reading.clientHeight);
+      current.progress = sectionCoordinate(scroll, anchors);
       const offset = (element: HTMLElement) => {
         let top = 0;
         let node: HTMLElement | null = element;
-        while (node && node !== reading) { top += node.offsetTop; node = node.offsetParent as HTMLElement | null; }
+        while (node && node !== reading) {
+          top += node.offsetTop;
+          node = node.offsetParent as HTMLElement | null;
+        }
         return top;
       };
       const card = document.getElementById("pit-stop-card");
       const next = document.getElementById("digital-twin");
       if (card && next) {
-        current.pitTarget = pitScrollProgress(reading.scrollTop, offset(card), offset(next), reading.clientHeight);
-        current.activePit = current.pitTarget > 0 && reading.scrollTop < offset(next);
+        current.pitTarget = pitScrollProgress(
+          reading.scrollTop,
+          offset(card),
+          offset(next),
+          reading.clientHeight,
+        );
+        current.pitProgress = reduced
+          ? 1
+          : pitScrollProgress(scroll, offset(card), offset(next), reading.clientHeight);
+        current.activePit = !reduced && current.pitProgress > 0 && scroll < offset(next);
       }
     };
+    const motion = gsap.to(driver, {
+      scroll: 1,
+      duration: 1,
+      ease: "none",
+      paused: true,
+      onUpdate: update,
+    });
     const trigger = ScrollTrigger.create({
       scroller: reading,
       start: 0,
       end: "max",
-      scrub: true,
+      animation: motion,
+      scrub: reduced ? false : 0.8,
       onUpdate: update,
       onRefresh: update,
     });
+    if (reduced) {
+      trigger.disable(false);
+      motion.pause();
+    }
     const resize = new ResizeObserver(() => {
       trigger.refresh();
       update();
@@ -93,13 +128,14 @@ export function useSectionAnimation(reduced: boolean) {
       });
     return () => {
       trigger.kill();
+      motion.kill();
       resize.disconnect();
       reading.removeEventListener("scroll", update);
       current.pitTimeline?.kill();
       current.headsetTimeline?.kill();
       if (import.meta.env.DEV) Reflect.deleteProperty(window, "__story");
     };
-  }, []);
+  }, [reduced]);
   return state;
 }
 export type StoryState = ReturnType<typeof useSectionAnimation>;

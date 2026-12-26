@@ -9,9 +9,11 @@ import { CREW_ROLES, pitReadout } from "./story";
 import { PitCrew } from "./story-crew";
 import { StoryEffects } from "./story-effects";
 import { carCameraDistance } from "./framing";
+import { carMotion } from "./car-motion";
 
 type StudioPalette = {
   flow: string;
+  accent: string;
   racing: string;
   fog: string;
   light: string;
@@ -28,7 +30,7 @@ const KEYS: { at: number; pos: [number, number, number]; look: [number, number, 
   { at: 0.4, pos: [-7, 3.2, 8], look: [0, 0.6, 0] },
   { at: 0.6, pos: [0.4, 1.1, 7], look: [0, 0.5, 0] }, // side view, airflow
   { at: 0.8, pos: [0.2, 13, 3], look: [0, 0.6, 0] },
-  { at: 1.0, pos: [7, 3, -8], look: [0, 0.6, 0] },
+  { at: 1.0, pos: [7, 3.2, 9], look: [0, 0.6, 0] },
 ];
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -107,39 +109,109 @@ function Car({ story, palette }: { story: StoryState; palette: StudioPalette }) 
     const c = box.getCenter(new THREE.Vector3());
     return { s, x: -c.x * s, y: -box.min.y * s, z: -c.z * s, alongX: size.x > size.z };
   }, [scene]);
+  const ghost = useMemo(() => {
+    const copy = scene.clone(true);
+    copy.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      mesh.material = new THREE.MeshBasicMaterial({
+        color:
+          mesh.material &&
+          (Array.isArray(mesh.material) ? mesh.material[0]?.name : mesh.material.name)?.startsWith(
+            "paint",
+          )
+            ? palette.accent
+            : palette.flow,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        wireframe: true,
+      });
+    });
+    return copy;
+  }, [scene, palette]);
+  useEffect(
+    () => () => {
+      ghost.traverse((node) => {
+        const mesh = node as THREE.Mesh;
+        if (mesh.isMesh && !Array.isArray(mesh.material)) mesh.material.dispose();
+      });
+    },
+    [ghost],
+  );
   const crew = useRef<THREE.Group>(null);
-  const wheels = useMemo(() => CREW_ROLES.flatMap(role => {
-    const node = scene.getObjectByName(role);
-    if (!node || !node.parent) return [];
-    const spare = node.clone(true);
-    spare.name = `replacement_${role}`;
-    spare.visible = false;
-    node.parent.add(spare);
-    return [{ role, node, spare, base: node.position.clone(), rotation: node.rotation.clone() }];
-  }), [scene]);
-  useEffect(() => () => { wheels.forEach(({ node, spare, base, rotation }) => {
-    spare.removeFromParent(); node.position.copy(base); node.rotation.copy(rotation); node.visible = true;
-  }); }, [wheels]);
+  const wheels = useMemo(
+    () =>
+      CREW_ROLES.flatMap((role) => {
+        const node = scene.getObjectByName(role);
+        if (!node || !node.parent) return [];
+        const spare = node.clone(true);
+        spare.name = `replacement_${role}`;
+        spare.visible = false;
+        node.parent.add(spare);
+        return [
+          { role, node, spare, base: node.position.clone(), rotation: node.rotation.clone() },
+        ];
+      }),
+    [scene],
+  );
+  useEffect(
+    () => () => {
+      wheels.forEach(({ node, spare, base, rotation }) => {
+        spare.removeFromParent();
+        node.position.copy(base);
+        node.rotation.copy(rotation);
+        node.visible = true;
+      });
+    },
+    [wheels],
+  );
   const ready = useRef(false);
   useFrame(() => {
     const state = story.current;
+    const motion = carMotion(state.progress, state.reduced);
+    ghost.visible = motion.ghost > 0.001;
+    ghost.position.set(
+      fit.x + (fit.alongX ? 0 : motion.ghost * 0.7),
+      fit.y + motion.ghost * 0.1,
+      fit.z + (fit.alongX ? motion.ghost * 0.7 : 0),
+    );
+    ghost.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (mesh.isMesh && !Array.isArray(mesh.material)) mesh.material.opacity = motion.ghost * 0.22;
+    });
     const pose = state.pit;
     const active = state.activePit && !state.reduced;
     const readout = pitReadout(state.pitProgress, state.contingency);
     wheels.forEach(({ role, node, spare, base, rotation }, index) => {
       const stuck = index === 0 && state.contingency;
-      const out = !active ? 0 : stuck ? (readout.stuck ? 0 : Math.max(0, 1 - (state.pitProgress - 0.68) / 0.08) * 0.45) : pose.wheelOut;
+      const out = !active
+        ? 0
+        : stuck
+          ? readout.stuck
+            ? 0
+            : Math.max(0, 1 - (state.pitProgress - 0.68) / 0.08) * 0.45
+          : pose.wheelOut;
       const replacement = active && (stuck ? state.pitProgress > 0.7 : pose.replacement > 0);
-      node.visible = !replacement; spare.visible = replacement;
+      node.visible = !replacement;
+      spare.visible = replacement;
       for (const wheel of [node, spare]) {
-        wheel.position.copy(base); wheel.position.x += Math.sign(base.x) * out / fit.s;
-        wheel.rotation.copy(rotation); wheel.rotation.x += active ? pose.wheelTurn : 0;
+        wheel.position.copy(base);
+        wheel.position.x += (Math.sign(base.x) * out) / fit.s;
+        wheel.rotation.copy(rotation);
+        wheel.rotation.x += active ? pose.wheelTurn : 0;
       }
       const mechanic = crew.current?.getObjectByName(`mechanic_${role}`);
       if (mechanic) {
         const approach = active ? pose.crew : 0;
-        mechanic.position.set(base.x * fit.s + fit.x + Math.sign(base.x) * (0.55 + (1 - approach) * 1.2), 0, base.z * fit.s + fit.z);
-        mechanic.rotation.y = -Math.sign(base.x) * Math.PI / 2;
+        mechanic.position.set(
+          base.x * fit.s + fit.x + Math.sign(base.x) * (0.55 + (1 - approach) * 1.2),
+          0,
+          base.z * fit.s + fit.z,
+        );
+        mechanic.rotation.y = (-Math.sign(base.x) * Math.PI) / 2;
         const spark = mechanic.getObjectByName(`spark_${role}`);
         if (spark) spark.visible = active && !readout.red && pose.spark > 0.4;
       }
@@ -157,71 +229,22 @@ function Car({ story, palette }: { story: StoryState; palette: StudioPalette }) 
   return (
     <group rotation={[0, fit.alongX ? 0 : Math.PI / 2, 0]}>
       <primitive object={scene} scale={fit.s} position={[fit.x, fit.y, fit.z]} />
-      <group ref={crew}><PitCrew palette={{ suit: palette.fill, rubber: palette.grid, metal: palette.grid,
-        visor: palette.flow, glow: palette.light }} /></group>
+      <primitive object={ghost} scale={fit.s} dispose={null} />
+      <group ref={crew}>
+        <PitCrew
+          palette={{
+            suit: palette.fill,
+            rubber: palette.grid,
+            metal: palette.grid,
+            visor: palette.flow,
+            glow: palette.light,
+          }}
+        />
+      </group>
     </group>
   );
 }
 let ktx2: KTX2Loader | undefined;
-
-/** Wind-tunnel streamlines flowing over the car along -X. */
-function Airflow({
-  progress,
-  palette,
-  reduced,
-}: {
-  progress: React.MutableRefObject<number>;
-  palette: StudioPalette;
-  reduced: boolean;
-}) {
-  const COUNT = 900;
-  const ref = useRef<THREE.Points>(null);
-  const { positions, colors } = useMemo(() => {
-    const positions = new Float32Array(COUNT * 3);
-    const colors = new Float32Array(COUNT * 3);
-    const c1 = new THREE.Color(palette.flow);
-    const c2 = new THREE.Color(palette.racing);
-    for (let i = 0; i < COUNT; i++) {
-      positions[i * 3] = Math.random() * 14 - 7;
-      positions[i * 3 + 1] = Math.random() * 2.2 + 0.05;
-      positions[i * 3 + 2] = Math.random() * 3.6 - 1.8;
-      const c = i % 5 === 0 ? c2 : c1;
-      colors.set([c.r, c.g, c.b], i * 3);
-    }
-    return { positions, colors };
-  }, [palette]);
-  useFrame((_, delta) => {
-    const pts = ref.current;
-    if (!pts) return;
-    const dt = reduced ? 0 : Math.min(delta, 0.05);
-    const attribute = pts.geometry.attributes["position"];
-    if (!attribute) return;
-    const arr = attribute.array as Float32Array;
-    for (let i = 0; i < COUNT; i++) {
-      let x = (arr[i * 3] ?? 0) - dt * 6;
-      if (x < -7) x = 7;
-      arr[i * 3] = x;
-      // lift over the body silhouette
-      const base = ((arr[i * 3 + 2] ?? 0) ** 2 < 1.2 ? 0.95 : 0.2) * Math.exp(-((x / 2.6) ** 4));
-      const y = arr[i * 3 + 1] ?? 0;
-      if (y < base) arr[i * 3 + 1] = y + (base - y) * 0.2;
-    }
-    attribute.needsUpdate = true;
-    // brightest during the side-view act (40-60%)
-    const mat = pts.material as THREE.PointsMaterial;
-    const p = progress.current;
-    mat.opacity = 0.65 * Math.max(0, 1 - Math.abs(p - 0.5) / 0.2);
-  });
-  return (
-    <points ref={ref}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-        <bufferAttribute attach="attributes-color" args={[colors, 3]} />
-      </bufferGeometry>
-      <pointsMaterial size={0.05} vertexColors transparent depthWrite={false} />
-    </points>
-  );
-}
 
 function Rig({
   progress,
@@ -234,7 +257,32 @@ function Rig({
   story: StoryState;
   palette: StudioPalette;
 }) {
-  const { camera, size } = useThree();
+  const { camera, size, gl, scene } = useThree();
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const move = (event: PointerEvent) => {
+      if (
+        reduced ||
+        event.pointerType !== "mouse" ||
+        !window.matchMedia("(min-width: 1280px)").matches
+      )
+        return;
+      const x = Math.max(-8, Math.min(8, (event.clientX / window.innerWidth - 0.5) * 16));
+      const y = Math.max(-8, Math.min(8, (event.clientY / window.innerHeight - 0.5) * 16));
+      canvas.style.transform = `translate(${x}px, ${y}px)`;
+    };
+    const reset = () => {
+      canvas.style.transform = "none";
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    document.addEventListener("pointerleave", reset);
+    reset();
+    return () => {
+      window.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerleave", reset);
+      reset();
+    };
+  }, [gl, reduced]);
   const target = useMemo(
     () => ({
       pos: new THREE.Vector3(),
@@ -248,32 +296,55 @@ function Rig({
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const state = story.current;
-    state.progress = state.target;
-    state.pitProgress = reduced ? 1 : state.pitTarget;
+    const motion = carMotion(state.progress, reduced);
+    const shadow = scene.getObjectByName("studio-shadow");
+    if (shadow) shadow.scale.x = 1 + motion.trail * 0.4;
+    const pitWeight = reduced ? 0 : Math.sin(Math.PI * state.pitProgress) ** 2;
     state.pitTimeline?.progress(state.pitProgress);
     progress.current = reduced ? 0 : state.progress / 5;
     const readout = pitReadout(state.pitProgress, state.contingency);
     const timer = document.querySelector<HTMLElement>("[data-pit-time]");
     const hud = document.querySelector<HTMLElement>("[data-pit-hud]");
-    if (timer) timer.textContent = `${readout.time.toLocaleString("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
-    if (hud) { hud.hidden = !state.activePit; hud.dataset['red'] = String(!reduced && readout.red); }
-    target.p += (progress.current - target.p) * (reduced ? 1 : 1 - Math.exp(-4 * dt));
+    if (timer)
+      timer.textContent = `${readout.time.toLocaleString("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+    if (hud) {
+      hud.hidden = !state.activePit;
+      hud.dataset["red"] = String(!reduced && readout.red);
+    }
+    const wrapper = gl.domElement.closest(".scene-bg");
+    const write = (name: string, value: string) => {
+      const output = wrapper?.querySelector(`[data-car-${name}]`);
+      if (output && output.textContent !== value) output.textContent = value;
+    };
+    write("speed", String(Math.round(motion.speed)));
+    write("rpm", String(Math.round(motion.rpm)));
+    write("gear", String(motion.gear));
+    write("drs", motion.drs ? "ABERTO" : "FECHADO");
+    target.p = progress.current;
     sample(target.p, target.pos, target.look);
+    target.look.x += motion.focusX;
     target.pos
       .sub(target.look)
       .normalize()
-      .multiplyScalar(carCameraDistance(size.width / size.height) * (state.activePit ? 1.35 : 1))
+      .multiplyScalar(
+        carCameraDistance(size.width / size.height) * 1.08 * (1 + pitWeight * 0.35) * motion.zoom,
+      )
       .add(target.look);
     if (camera instanceof THREE.PerspectiveCamera) {
       camera.clearViewOffset();
     }
     camera.position.copy(target.pos);
-    target.cur.lerp(target.look, reduced ? 1 : 1 - Math.exp(-5 * dt));
+    target.cur.copy(target.look);
     camera.lookAt(target.cur);
     if (car.current) {
-      car.current.rotation.y = reduced ? 0 : Math.sin(target.p * Math.PI * 2) * 0.35;
-      car.current.position.set(!reduced && state.activePit ? state.pit.x : 0,
-        !reduced && state.activePit ? state.pit.lift : 0, 0);
+      car.current.rotation.set(motion.bank, motion.yaw, motion.dip);
+      const idle =
+        !reduced && state.target < 0.001 ? Math.sin(_.clock.elapsedTime * 1.2) * 0.012 : 0;
+      car.current.position.set(
+        motion.x + state.pit.x * pitWeight,
+        idle + state.pit.lift * pitWeight + motion.shake,
+        motion.z,
+      );
     }
   }, -2);
   return (
@@ -281,6 +352,7 @@ function Rig({
       <Suspense fallback={null}>
         <Car story={story} palette={palette} />
       </Suspense>
+      <StoryEffects story={story} color={palette.accent} />
     </group>
   );
 }
@@ -291,7 +363,19 @@ export function Scene3D({ story, reduced }: { story: StoryState; reduced: boolea
   useEffect(() => {
     const css = getComputedStyle(document.documentElement);
     const token = (name: string) => css.getPropertyValue(`--scene-${name}`).trim();
+    // Canvas resolves the existing CSS accent to sRGB for three.js, without introducing a new color.
+    const swatch = document.createElement("canvas");
+    swatch.width = swatch.height = 1;
+    const context = swatch.getContext("2d");
+    let accent = token("flow");
+    if (context) {
+      context.fillStyle = css.getPropertyValue("--primary").trim();
+      context.fillRect(0, 0, 1, 1);
+      const pixel = context.getImageData(0, 0, 1, 1).data;
+      accent = `rgb(${pixel[0]}, ${pixel[1]}, ${pixel[2]})`;
+    }
     setPalette({
+      accent,
       flow: token("flow"),
       racing: token("racing"),
       fog: token("fog"),
@@ -305,13 +389,28 @@ export function Scene3D({ story, reduced }: { story: StoryState; reduced: boolea
   if (!palette) return <div className="scene-bg" aria-hidden="true" />;
   return (
     <div className="scene-bg">
+      <div className="car-telemetry mono" aria-label="Telemetria virtual">
+        <span>
+          VEL <output data-car-speed>0</output> km/h
+        </span>
+        <span>
+          RPM <output data-car-rpm>0</output>
+        </span>
+        <span>
+          MUDANÇA <output data-car-gear>0</output>
+        </span>
+        <span>
+          DRS <output data-car-drs>FECHADO</output>
+        </span>
+      </div>
       <div className="pit-hud mono" data-pit-hud hidden>
-        <span className="pit-signal" /><output data-pit-time>0,0 s</output>
+        <span className="pit-signal" />
+        <output data-pit-time>0,0 s</output>
       </div>
       <Canvas
         dpr={[1, 1.5]}
         shadows
-        camera={{ fov: 42, position: [7, 3.2, 9] }}
+        camera={{ fov: 42, near: 0.2, far: 50, position: [7, 3.2, 9] }}
         gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
         onCreated={({ gl }) => {
           gl.toneMappingExposure = 1.05;
@@ -323,6 +422,7 @@ export function Scene3D({ story, reduced }: { story: StoryState; reduced: boolea
           position={[6, 10, 4]}
           intensity={2.8}
           castShadow
+          shadow-normalBias={0.005}
           shadow-mapSize={[2048, 2048]}
         />
         <directionalLight color={palette.light} position={[-5, 4, 6]} intensity={1.1} />
@@ -353,13 +453,14 @@ export function Scene3D({ story, reduced }: { story: StoryState; reduced: boolea
             scale={[10, 2, 1]}
           />
         </Environment>
-        <ContactShadows position={[0, 0.005, 0]} opacity={0.7} scale={14} blur={1.8} far={3} />
+        <group name="studio-shadow">
+          <ContactShadows position={[0, 0.005, 0]} opacity={0.7} scale={14} blur={1.8} far={3} />
+        </group>
         <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[2.7, 2.72, 4]} /><meshBasicMaterial color={palette.grid} transparent opacity={0.45} />
+          <ringGeometry args={[2.7, 2.72, 4]} />
+          <meshBasicMaterial color={palette.grid} transparent opacity={0.45} />
         </mesh>
         <Rig progress={progress} reduced={reduced} story={story} palette={palette} />
-        {!reduced && <StoryEffects story={story} color={palette.light} />}
-        <Airflow progress={progress} palette={palette} reduced={reduced} />
       </Canvas>
     </div>
   );

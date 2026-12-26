@@ -22,3 +22,6 @@
 - [x] Add the 2.0-second stopwatch and the stuck-wheel/red-light 4.5-second contingency.
 - [x] Add header skip controls and static final poses for prefers-reduced-motion.
 - [x] Verify forward/reverse scrolling, desktop framing, and requested timings; preserve existing copy, branding, car, dependencies, and mobile styles.
+
+- [x] Refine the continuous reversible car choreography, digital twin, scanning, airflow, and telemetry.
+- [x] Verify full forward/reverse scrolling, static skip mode, and unobstructed content.

@@ -43,3 +43,6 @@ use the editor.
 
 - Use the shared section-animation ref and paused GSAP timeline for desktop pit-stop choreography; one scene stepper applies scroll progress before wheels and crew read poses, so reverse scrolling restores the same state.
 - The dev-only window.__story.state exposes progress, pitTarget, pitProgress, contingency, and pit/headset poses; use it with main.scrollTop and data-scene-ready for repeatable browser checks.
+
+- The 3D presentation uses three.js with the `3d-game` skill; read it before rendering or performance changes, because subtle scene defects need its checks.
+- Drive all car effects from one GSAP-scrubbed section coordinate and deterministic pose sampling; this avoids independent clocks and preserves reverse-scroll continuity.
