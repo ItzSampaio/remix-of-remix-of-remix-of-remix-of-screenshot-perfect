@@ -25,3 +25,8 @@
 
 - [x] Refine the continuous reversible car choreography, digital twin, scanning, airflow, and telemetry.
 - [x] Verify full forward/reverse scrolling, static skip mode, and unobstructed content.
+
+## Cinematic upgrade
+- [x] Apply the requested black/carbon, cyan and red aesthetic without replacing educational content or assets.
+- [x] Refine continuous camera choreography and studio rendering across the five chapters.
+- [x] Verify forward/reverse scrolling, chapter controls, reduced motion, desktop and mobile presentation.

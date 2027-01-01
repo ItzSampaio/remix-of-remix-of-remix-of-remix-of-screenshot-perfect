@@ -10,6 +10,9 @@ import { PitCrew } from "./story-crew";
 import { StoryEffects } from "./story-effects";
 import { carCameraDistance } from "./framing";
 import { carMotion } from "./car-motion";
+import { cameraMotion } from "./camera-motion";
+import { Bloom, EffectComposer, ToneMapping } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
 
 type StudioPalette = {
   flow: string;
@@ -22,29 +25,6 @@ type StudioPalette = {
   grid: string;
   gridMinor: string;
 };
-
-/** Camera keyframes along scroll progress (0..1). Car points along +X. */
-const KEYS: { at: number; pos: [number, number, number]; look: [number, number, number] }[] = [
-  { at: 0.0, pos: [7, 3.2, 9], look: [0, 0.6, 0] }, // wide establishing shot
-  { at: 0.2, pos: [6, 2.6, 7.5], look: [0, 0.6, 0] },
-  { at: 0.4, pos: [-7, 3.2, 8], look: [0, 0.6, 0] },
-  { at: 0.6, pos: [0.4, 1.1, 7], look: [0, 0.5, 0] }, // side view, airflow
-  { at: 0.8, pos: [0.2, 13, 3], look: [0, 0.6, 0] },
-  { at: 1.0, pos: [7, 3.2, 9], look: [0, 0.6, 0] },
-];
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
-
-function sample(p: number, pos: THREE.Vector3, look: THREE.Vector3) {
-  let i = 0;
-  while (i < KEYS.length - 2 && p > (KEYS[i + 1]?.at ?? 1)) i++;
-  const a = KEYS[i];
-  const b = KEYS[i + 1];
-  if (!a || !b) return;
-  const t = smooth(Math.min(1, Math.max(0, (p - a.at) / (b.at - a.at))));
-  pos.set(...a.pos).lerp(new THREE.Vector3(...b.pos), t);
-  look.set(...a.look).lerp(new THREE.Vector3(...b.look), t);
-}
 
 /** Real CC0 formula car (tevy.dev, LOD1), normalised to 5.5 m pointing along +X. */
 function Car({ story, palette }: { story: StoryState; palette: StudioPalette }) {
@@ -132,6 +112,14 @@ function Car({ story, palette }: { story: StoryState; palette: StudioPalette }) 
     });
     return copy;
   }, [scene, palette]);
+  const ghostMaterials = useMemo(() => {
+    const materials: THREE.Material[] = [];
+    ghost.traverse((node) => {
+      const mesh = node as THREE.Mesh;
+      if (mesh.isMesh && !Array.isArray(mesh.material)) materials.push(mesh.material);
+    });
+    return materials;
+  }, [ghost]);
   useEffect(
     () => () => {
       ghost.traverse((node) => {
@@ -178,9 +166,8 @@ function Car({ story, palette }: { story: StoryState; palette: StudioPalette }) 
       fit.y + motion.ghost * 0.1,
       fit.z + (fit.alongX ? motion.ghost * 0.7 : 0),
     );
-    ghost.traverse((node) => {
-      const mesh = node as THREE.Mesh;
-      if (mesh.isMesh && !Array.isArray(mesh.material)) mesh.material.opacity = motion.ghost * 0.22;
+    ghostMaterials.forEach((material) => {
+      material.opacity = motion.ghost * 0.22;
     });
     const pose = state.pit;
     const active = state.activePit && !state.reduced;
@@ -258,6 +245,20 @@ function Rig({
   palette: StudioPalette;
 }) {
   const { camera, size, gl, scene } = useThree();
+  const outputs = useRef<{
+    timer: HTMLElement | null;
+    hud: HTMLElement | null;
+    telemetry: Map<string, Element>;
+  }>({ timer: null, hud: null, telemetry: new Map() });
+  useEffect(() => {
+    const wrapper = gl.domElement.closest(".scene-bg");
+    outputs.current.timer = wrapper?.querySelector<HTMLElement>("[data-pit-time]") ?? null;
+    outputs.current.hud = wrapper?.querySelector<HTMLElement>("[data-pit-hud]") ?? null;
+    for (const name of ["speed", "rpm", "gear", "drs"]) {
+      const output = wrapper?.querySelector(`[data-car-${name}]`);
+      if (output) outputs.current.telemetry.set(name, output);
+    }
+  }, [gl]);
   useEffect(() => {
     const canvas = gl.domElement;
     const move = (event: PointerEvent) => {
@@ -303,17 +304,15 @@ function Rig({
     state.pitTimeline?.progress(state.pitProgress);
     progress.current = reduced ? 0 : state.progress / 5;
     const readout = pitReadout(state.pitProgress, state.contingency);
-    const timer = document.querySelector<HTMLElement>("[data-pit-time]");
-    const hud = document.querySelector<HTMLElement>("[data-pit-hud]");
+    const { timer, hud } = outputs.current;
     if (timer)
       timer.textContent = `${readout.time.toLocaleString("pt-PT", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
     if (hud) {
       hud.hidden = !state.activePit;
       hud.dataset["red"] = String(!reduced && readout.red);
     }
-    const wrapper = gl.domElement.closest(".scene-bg");
     const write = (name: string, value: string) => {
-      const output = wrapper?.querySelector(`[data-car-${name}]`);
+      const output = outputs.current.telemetry.get(name);
       if (output && output.textContent !== value) output.textContent = value;
     };
     write("speed", String(Math.round(motion.speed)));
@@ -321,7 +320,15 @@ function Rig({
     write("gear", String(motion.gear));
     write("drs", motion.drs ? "ABERTO" : "FECHADO");
     target.p = progress.current;
-    sample(target.p, target.pos, target.look);
+    const shot = cameraMotion(state.progress, reduced);
+    target.look.set(0, 0.6, 0);
+    target.pos
+      .set(
+        Math.sin(shot.azimuth) * Math.cos(shot.elevation),
+        Math.sin(shot.elevation),
+        Math.cos(shot.azimuth) * Math.cos(shot.elevation),
+      )
+      .add(target.look);
     target.look.x += motion.focusX;
     target.pos
       .sub(target.look)
@@ -417,7 +424,6 @@ export function Scene3D({ story, reduced }: { story: StoryState; reduced: boolea
         }}
       >
         <fog attach="fog" args={[palette.fog, 14, 40]} />
-        <hemisphereLight args={[palette.light, palette.fill, 0.85]} />
         <directionalLight
           position={[6, 10, 4]}
           intensity={2.8}
@@ -426,7 +432,8 @@ export function Scene3D({ story, reduced }: { story: StoryState; reduced: boolea
           shadow-mapSize={[2048, 2048]}
         />
         <directionalLight color={palette.light} position={[-5, 4, 6]} intensity={1.1} />
-        <directionalLight color={palette.flow} position={[-6, 3, -4]} intensity={0.35} />
+        <directionalLight color={palette.flow} position={[-6, 3, -4]} intensity={1.2} />
+        <directionalLight color={palette.racing} position={[5, 2, -5]} intensity={0.5} />
         <Environment resolution={256}>
           <Lightformer
             intensity={4}
@@ -448,7 +455,7 @@ export function Scene3D({ story, reduced }: { story: StoryState; reduced: boolea
           />
           <Lightformer
             intensity={1.4}
-            color={palette.fill}
+            color={palette.flow}
             position={[0, 1, 8]}
             scale={[10, 2, 1]}
           />
@@ -461,6 +468,10 @@ export function Scene3D({ story, reduced }: { story: StoryState; reduced: boolea
           <meshBasicMaterial color={palette.grid} transparent opacity={0.45} />
         </mesh>
         <Rig progress={progress} reduced={reduced} story={story} palette={palette} />
+        <EffectComposer multisampling={0}>
+          <Bloom luminanceThreshold={1.4} intensity={0.12} mipmapBlur />
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        </EffectComposer>
       </Canvas>
     </div>
   );

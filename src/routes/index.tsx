@@ -108,10 +108,11 @@ function Index() {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add("revealed");
-            revealObserver.unobserve(entry.target);
+          } else {
+            entry.target.classList.remove("revealed");
           }
         }),
-      { threshold: 0.08 },
+      { root: reading, threshold: 0.08 },
     );
     document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
     const updateActive = () => {
